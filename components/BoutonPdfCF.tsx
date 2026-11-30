@@ -2,16 +2,19 @@
 
 import { PDFDownloadLink } from '@react-pdf/renderer';
 import PdfCF from './PdfCF';
+import PdfAnnexePF from './PdfAnnexePF';
 
 type Props = {
   donnees: Record<string, string>;
   nomFichier: string;
+  /** CFA d'entreprise (PAM OI employeur) : annexe pédagogique et financière au lieu de la convention */
+  cfaEntreprise?: boolean;
 };
 
-export default function BoutonPdfCF({ donnees, nomFichier }: Props) {
+export default function BoutonPdfCF({ donnees, nomFichier, cfaEntreprise }: Props) {
   return (
     <PDFDownloadLink
-      document={<PdfCF donnees={donnees} />}
+      document={cfaEntreprise ? <PdfAnnexePF donnees={donnees} /> : <PdfCF donnees={donnees} />}
       fileName={nomFichier}
       style={{
         backgroundColor: '#006B68',

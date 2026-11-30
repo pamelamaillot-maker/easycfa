@@ -10,6 +10,7 @@ import { chargerEntreprises, sauvegarderFinancementApprenant, marquerConventionE
 import { chargerNpec, chercherNpecReferentiel, type Npec, type NpecReferentiel } from '../../../data/npecSupabase';
 import { extractRncp } from '../../../lib/financementConvention';
 import { montantEquipementParDefaut } from '../../../lib/premierEquipement';
+import { estEntrepriseDuCfa } from '../../../lib/cfaConfig';
 
 const normRncp = (r?: string) => (r || '').toUpperCase().replace(/\s+/g, '').replace('RNCP', '');
 const normIdcc = (i?: any) => String(i ?? '').replace(/\D/g, '').replace(/^0+/, '');
@@ -88,6 +89,8 @@ export default function ApercuCF() {
 
   const apprenantObj = useMemo(() => apprenants.find(a => a.id === apprenantId) || null, [apprenants, apprenantId]);
   const entrepriseObj = useMemo(() => entreprises.find(e => e.id === entrepriseId) || null, [entreprises, entrepriseId]);
+  // PAM OI employeur de l'apprenti → CFA d'entreprise : annexe pédagogique et financière
+  const cfaEntreprise = estEntrepriseDuCfa(entrepriseObj?.siret);
 
   // Auto-remplit le RNCP depuis l'entreprise (financementsApprenants[apprenantId]) ou l'apprenant
   useEffect(() => {
@@ -265,16 +268,22 @@ export default function ApercuCF() {
         <div>
           <a href="/documents" style={{ color: COLORS.primary, fontSize: '13px', textDecoration: 'none', fontWeight: '600' }}>← Retour au registre</a>
           <h1 style={{ fontSize: '24px', fontWeight: '700', color: COLORS.primary, marginBottom: '4px', marginTop: '8px' }}>
-            Convention de Formation
+            {cfaEntreprise ? 'Annexe pédagogique et financière' : 'Convention de Formation'}
           </h1>
           <p style={{ color: COLORS.textMuted, fontSize: '14px' }}>Par apprentissage — Prévisualisation et génération PDF</p>
+          {cfaEntreprise && (
+            <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 8, backgroundColor: COLORS.backgroundGold, border: `1px solid ${COLORS.secondary}`, fontSize: 12, color: COLORS.text, maxWidth: 620 }}>
+              🏫 PAM OI est l’employeur : vous êtes <strong>CFA d’entreprise</strong>. La convention de formation est remplacée par l’<strong>annexe pédagogique et financière</strong> (une seule signature, pas de mandat).
+            </div>
+          )}
         </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button style={btnPrimary} onClick={genererApercu}>👁 Prévisualiser</button>
           {afficher && (
             <BoutonPdfCF
               donnees={donnees}
-              nomFichier={`CF_${donnees.ENTREPRISE_RAISON_SOCIALE}_${donnees.APPRENANT_NOM}_${donnees.DATE_SIGNATURE_DOC.replace(/\//g, '-')}.pdf`}
+              cfaEntreprise={cfaEntreprise}
+              nomFichier={`${cfaEntreprise ? 'APF' : 'CF'}_${donnees.ENTREPRISE_RAISON_SOCIALE}_${donnees.APPRENANT_NOM}_${donnees.DATE_SIGNATURE_DOC.replace(/\//g, '-')}.pdf`}
             />
           )}
           <button
@@ -581,7 +590,8 @@ export default function ApercuCF() {
               <div style={{ display: 'flex', gap: '8px', marginTop: '16px', justifyContent: 'flex-end' }}>
                 <BoutonPdfCF
                   donnees={donnees}
-                  nomFichier={`CF_${donnees.ENTREPRISE_RAISON_SOCIALE}_${donnees.APPRENANT_NOM}_${donnees.DATE_SIGNATURE_DOC.replace(/\//g, '-')}.pdf`}
+                  cfaEntreprise={cfaEntreprise}
+                  nomFichier={`${cfaEntreprise ? 'APF' : 'CF'}_${donnees.ENTREPRISE_RAISON_SOCIALE}_${donnees.APPRENANT_NOM}_${donnees.DATE_SIGNATURE_DOC.replace(/\//g, '-')}.pdf`}
                 />
                 <button style={btnPrimary} onClick={handleMarquerEnAttente} disabled={!apprenantObj || !entrepriseObj}>
                   📧 Marquer comme envoyée

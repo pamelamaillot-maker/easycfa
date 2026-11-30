@@ -134,7 +134,7 @@ export function assemblerDonnees(
     IDCC_ENTREPRISE: e.idcc ?? '',
     OPCO: e.opco ?? '',
     DIRIGEANT_NOM_COMPLET: `${e.dirigeantPrenom ?? ''} ${e.dirigeantNom ?? ''}`.trim(),
-    QUALITE_SIGNATAIRE_ENTREPRISE: 'Gérant',
+    QUALITE_SIGNATAIRE_ENTREPRISE: e.dirigeantFonction || 'Gérant',
 
     // === Tuteur / Maître d'apprentissage ===
     TUTEUR_NOM_COMPLET: `${e.tuteurPrenom ?? ''} ${e.tuteurNom ?? ''}`.trim() || a.tuteur || '',

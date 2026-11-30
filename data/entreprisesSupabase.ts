@@ -60,6 +60,11 @@ export interface ContratStatut {
   dateSignature?: string;
   fichierSigneUrl?: string;
   fichierSigneNom?: string;
+  /** Cerfa pré-rempli généré par EasyCFA (avant signature) */
+  fichierGenereUrl?: string;
+  fichierGenereNom?: string;
+  /** Paramètres saisis dans la modale Cerfa (dates, rémunération, contrat précédent…) */
+  parametres?: Record<string, any>;
 }
 
 export interface FinancementApprenant {
@@ -318,6 +323,52 @@ export async function marquerContratSignee(
           dateSignature: new Date().toISOString(),
           fichierSigneUrl: fichierUrl,
           fichierSigneNom: fichierNom,
+        },
+      },
+    };
+    const { error } = await supabase
+      .from('entreprises')
+      .update({ financementsApprenants: updated, dateModification: new Date().toISOString() })
+      .eq('id', entrepriseId);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (e: any) {
+    return { success: false, error: e.message || 'Erreur réseau' };
+  }
+}
+
+/**
+ * Enregistre la génération du Cerfa pré-rempli : statut "en attente de signature",
+ * paramètres saisis et PDF généré. Ne touche pas à un contrat déjà signé.
+ */
+export async function enregistrerCerfaGenere(
+  entrepriseId: string,
+  apprenantId: string,
+  parametres: Record<string, any>,
+  fichierUrl?: string,
+  fichierNom?: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const { data: ent, error: errLoad } = await supabase
+      .from('entreprises')
+      .select('financementsApprenants')
+      .eq('id', entrepriseId)
+      .maybeSingle();
+    if (errLoad) return { success: false, error: errLoad.message };
+
+    const current = (ent?.financementsApprenants || {}) as Record<string, FinancementApprenant>;
+    const apprenantFin = current[apprenantId] || {};
+    const precedent = apprenantFin.contratApprentissage || ({} as ContratStatut);
+    const updated = {
+      ...current,
+      [apprenantId]: {
+        ...apprenantFin,
+        contratApprentissage: {
+          ...precedent,
+          statut: precedent.statut === 'signee' ? 'signee' as const : 'en_attente' as const,
+          dateGeneration: new Date().toISOString(),
+          parametres,
+          ...(fichierUrl ? { fichierGenereUrl: fichierUrl, fichierGenereNom: fichierNom } : {}),
         },
       },
     };

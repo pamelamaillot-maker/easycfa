@@ -222,3 +222,16 @@ export function adresseComplete(identite: CfaIdentite): string {
   const ligne2 = identite.adresse2 ? identite.adresse2 + ', ' : '';
   return `${identite.adresse1}, ${ligne2}${identite.codePostal} ${identite.ville}`;
 }
+
+// ============================================================================
+// CFA D'ENTREPRISE — le CFA est lui-même l'employeur de l'apprenti
+// ============================================================================
+/** Vrai si l'entreprise d'accueil est le CFA (même SIREN) : on devient CFA d'entreprise.
+ *  La convention de formation est alors remplacée par l'annexe pédagogique et financière,
+ *  et la case « CFA d'entreprise » du Cerfa est cochée « Oui ». */
+export function estEntrepriseDuCfa(siretEntreprise?: string | null): boolean {
+  const siren = String(siretEntreprise || '').replace(/\D/g, '').slice(0, 9);
+  if (siren.length !== 9) return false;
+  return siren === CFA_IDENTITE_DEFAUT.siren;
+}
+

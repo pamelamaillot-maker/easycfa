@@ -3,7 +3,7 @@
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import PdfCheckBox from './PdfCheckBox';
 
-const S = StyleSheet.create({
+export const S = StyleSheet.create({
   page: { paddingTop: 30, paddingBottom: 45, paddingHorizontal: 40, fontFamily: 'Helvetica', fontSize: 8.5, color: '#1a1a1a', backgroundColor: '#fff' },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, paddingBottom: 8, borderBottomWidth: 2, borderBottomColor: '#EAF4F3' },
   logo: { width: 60, height: 44, objectFit: 'contain' },
@@ -43,7 +43,7 @@ const S = StyleSheet.create({
   tableCellLeft: { fontSize: 7.5, flex: 1.5 },
 });
 
-const FOOTER = 'PAM OI Formation – 1 Chemin Dubuisson – 97436 Saint-Leu – SIRET : 881 279 392 00016 – NAF : 8559A – RCS Saint-Pierre de La Réunion – SASU au capital de 500€';
+export const FOOTER = 'PAM OI Formation – 38 B rue des Canneliers – 97436 Saint-Leu – SIRET : 881 279 392 00016 – NAF : 8559A – RCS Saint-Pierre de La Réunion – SASU au capital de 500€';
 
 type Props = { donnees: Record<string, string> };
 

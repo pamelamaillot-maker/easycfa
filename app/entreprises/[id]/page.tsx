@@ -10,6 +10,7 @@ import Card from '../../../components/Card';
 import StatCard from '../../../components/StatCard';
 import BoutonSupprimer from '../../../components/BoutonSupprimer';
 import BoutonMandatRecrutement from '../../../components/BoutonMandatRecrutement';
+import ModalCerfaApprentissage from '../../../components/ModalCerfaApprentissage';
 import { uploaderFichier, cheminStorage, ouvrirPiece } from '../../../lib/storage';
 
 const DOC_STATUT: Record<string, { bg: string; color: string }> = {
@@ -106,6 +107,7 @@ export default function FicheEntreprise({ params }: { params: Promise<{ id: stri
   const [sauvegarde, setSauvegarde] = useState(false);
   const [chargement, setChargement] = useState(true);
   const [apprentisSupabase, setApprentisSupabase] = useState<any[]>([]);
+  const [cerfaPour, setCerfaPour] = useState<any | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -853,6 +855,23 @@ export default function FicheEntreprise({ params }: { params: Promise<{ id: stri
 
                 <div style={{ display: 'flex', gap: 6, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   {statut !== 'signee' && (
+                    <button onClick={() => setCerfaPour(a)} style={{
+                      backgroundColor: 'white', color: COLORS.primary, borderRadius: 8,
+                      border: `1.5px solid ${COLORS.primary}`,
+                      padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+                    }}>
+                      📄 {contrat?.dateGeneration ? 'Regénérer le Cerfa' : 'Générer le Cerfa'}
+                    </button>
+                  )}
+                  {statut !== 'signee' && contrat?.fichierGenereUrl && (
+                    <button onClick={() => ouvrirPiece(contrat.fichierGenereUrl)} title={contrat.fichierGenereNom} style={{
+                      backgroundColor: 'white', color: '#C8A23A', borderRadius: 8, border: '1.5px solid #C8A23A',
+                      padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap',
+                    }}>
+                      👁 Cerfa du {new Date(contrat.dateGeneration || '').toLocaleDateString('fr-FR')}
+                    </button>
+                  )}
+                  {statut !== 'signee' && (
                     <label style={{
                       backgroundColor: COLORS.primary, color: 'white', borderRadius: 8,
                       padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
@@ -1059,6 +1078,20 @@ export default function FicheEntreprise({ params }: { params: Promise<{ id: stri
           );
         })}
       </Card>
+
+      {cerfaPour && (
+        <ModalCerfaApprentissage
+          apprenant={cerfaPour}
+          entreprise={{ ...form, id }}
+          apprentisTous={apprentisSupabase}
+          onFermer={() => setCerfaPour(null)}
+          onGenere={async () => {
+            setCerfaPour(null);
+            const ent = await chargerEntrepriseSupabase(id);
+            if (ent) { setEntreprise(ent); setForm(ent); }
+          }}
+        />
+      )}
     </div>
   );
 }
