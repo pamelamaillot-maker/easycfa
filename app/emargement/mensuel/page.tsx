@@ -76,6 +76,8 @@ export default function RecapMensuel() {
   const [envoiEnCours, setEnvoiEnCours] = useState<string | null>(null);
   const [envoisGroupe, setEnvoisGroupe] = useState<{ encours: boolean; total: number; faits: number; erreurs: string[] }>({ encours: false, total: 0, faits: 0, erreurs: [] });
   const [messageSucces, setMessageSucces] = useState('');
+  // Ancien tableau de calcul en direct : masqué par défaut (le registre « 🤖 » le remplace)
+  const [afficherDetail, setAfficherDetail] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -338,7 +340,7 @@ export default function RecapMensuel() {
             </p>
           )}
         </div>
-        {statsMensuelles.length > 0 && (
+        {afficherDetail && statsMensuelles.length > 0 && (
           <button
             onClick={envoyerGroupe}
             disabled={envoisGroupe.encours}
@@ -393,8 +395,15 @@ export default function RecapMensuel() {
 
       <EtatsPresenceAValider annee={anneeFiltre} mois={moisFiltre} apprenantId={apprenantIdFiltre || undefined} sessionNumero={sessionFiltre || undefined} />
 
-      {/* Récapitulatif */}
-      {statsMensuelles.length === 0 ? (
+      <div style={{ marginBottom: 16 }}>
+        <button onClick={() => setAfficherDetail(!afficherDetail)}
+          style={{ backgroundColor: 'white', color: COLORS.primary, border: `1.5px solid ${COLORS.primary}`, borderRadius: 8, padding: '8px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
+          {afficherDetail ? '▲ Masquer le détail des présences' : '▼ Détail des présences du mois (alertes, état complet, ancien PDF)'}
+        </button>
+      </div>
+
+      {/* Récapitulatif (détail en direct, masqué par défaut) */}
+      {afficherDetail && (statsMensuelles.length === 0 ? (
         <Card>
           <div style={{ padding: '40px', textAlign: 'center', color: '#888' }}>
             <div style={{ fontSize: '40px', marginBottom: '10px' }}>📋</div>
@@ -496,7 +505,7 @@ export default function RecapMensuel() {
             </table>
           </div>
         </Card>
-      )}
+      ))}
 
       <div style={{ padding: '12px 16px', backgroundColor: COLORS.background, borderRadius: '8px', fontSize: '12px', color: COLORS.textMuted, fontStyle: 'italic' }}>
         💡 Les états de présence sont calculés automatiquement depuis les feuilles d'émargement validées dans Supabase. Ils sont à envoyer aux entreprises avant le 5 du mois suivant.
