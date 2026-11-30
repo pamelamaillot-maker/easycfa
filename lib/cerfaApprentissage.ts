@@ -149,6 +149,65 @@ export const AIDE_TYPE_CONTRAT = [
   { code: '23', texte: 'Nouveau contrat : le précédent contrat de l’apprenti a été rompu' },
 ];
 
+export const AIDE_SITUATION_AVANT = [
+  { code: '1', texte: 'Scolaire' },
+  { code: '2', texte: 'Prépa apprentissage' },
+  { code: '3', texte: 'Étudiant' },
+  { code: '4', texte: 'Contrat d’apprentissage' },
+  { code: '5', texte: 'Contrat de professionnalisation' },
+  { code: '6', texte: 'Contrat aidé' },
+  { code: '7', texte: 'En formation au CFA sous statut de stagiaire de la formation professionnelle, avant conclusion d’un contrat d’apprentissage (art. L6222-12-1)' },
+  { code: '8', texte: 'En formation au CFA sans contrat, sous statut de stagiaire de la formation professionnelle, à la suite d’une rupture d’un précédent contrat (art. L6231-2, 5°)' },
+  { code: '9', texte: 'Autres situations sous statut de stagiaire de la formation professionnelle' },
+  { code: '10', texte: 'Salarié' },
+  { code: '11', texte: 'Personne à la recherche d’un emploi (inscrite ou non à France Travail)' },
+  { code: '12', texte: 'Inactif' },
+];
+
+export const AIDE_DIPLOMES = [
+  { code: '80', texte: 'Doctorat' }, { code: '73', texte: 'Master' }, { code: '75', texte: 'Diplôme d’ingénieur' },
+  { code: '76', texte: 'Diplôme d’école de commerce' }, { code: '79', texte: 'Autre diplôme ou titre bac+5 ou plus' },
+  { code: '62', texte: 'Licence professionnelle' }, { code: '63', texte: 'Licence générale' }, { code: '64', texte: 'BUT' },
+  { code: '69', texte: 'Autre diplôme ou titre bac+3 ou 4' },
+  { code: '54', texte: 'BTS' }, { code: '55', texte: 'DUT' }, { code: '58', texte: 'Autre diplôme ou titre bac+2 (ex. TP niveau 5)' },
+  { code: '41', texte: 'Baccalauréat professionnel' }, { code: '42', texte: 'Baccalauréat général' },
+  { code: '43', texte: 'Baccalauréat technologique' }, { code: '44', texte: 'Diplôme de spécialisation professionnelle' },
+  { code: '49', texte: 'Autre diplôme ou titre niveau bac (ex. TP niveau 4)' },
+  { code: '33', texte: 'CAP' }, { code: '34', texte: 'BEP' }, { code: '35', texte: 'Certificat de spécialisation (ex-MC)' },
+  { code: '38', texte: 'Autre diplôme ou titre niveau CAP/BEP (ex. TP niveau 3)' },
+  { code: '25', texte: 'Diplôme national du Brevet' }, { code: '26', texte: 'Certificat de formation générale' },
+  { code: '13', texte: 'Aucun diplôme ni titre professionnel' },
+];
+
+export const AIDE_DERNIERE_CLASSE = [
+  { code: '01', texte: 'A suivi la dernière année du cycle et a obtenu le diplôme ou titre' },
+  { code: '11', texte: 'A suivi la 1re année du cycle et l’a validée (examens réussis, année non diplômante)' },
+  { code: '12', texte: 'A suivi la 1re année du cycle sans la valider (échec, interruption ou abandon)' },
+  { code: '21', texte: 'A suivi la 2e année du cycle et l’a validée (année non diplômante)' },
+  { code: '22', texte: 'A suivi la 2e année du cycle sans la valider' },
+  { code: '31', texte: 'A suivi la 3e année du cycle et l’a validée (cycle adapté)' },
+  { code: '32', texte: 'A suivi la 3e année du cycle sans la valider' },
+  { code: '40', texte: 'A achevé le 1er cycle de l’enseignement secondaire (collège)' },
+  { code: '41', texte: 'A interrompu ses études en classe de 3e' },
+  { code: '42', texte: 'A interrompu ses études en classe de 4e' },
+];
+
+/** Code diplôme (notice) déduit d'un libellé libre : « Bac Pro Commerce » → 41. Vide si ambigu. */
+export function codeDiplomeDepuisLibelle(libelle?: string): string {
+  const t = String(libelle || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  if (!t) return '';
+  if (/^\d{2}$/.test(t)) return t;
+  const tp = REFERENTIELS_TP.find(r => new RegExp(`\\b(tp|titre pro\\w*)\\s*${r.sigle.toLowerCase()}\\b`).test(t) || t.includes(r.intitule.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()));
+  if (tp) return codeDiplomeViseDepuisNiveau(tp.niveau);
+  const regles: [RegExp, string][] = [
+    [/doctorat/, '80'], [/master/, '73'], [/ingenieur/, '75'], [/licence pro/, '62'], [/licence/, '63'], [/\bbut\b/, '64'],
+    [/\bbts\b/, '54'], [/\bdut\b/, '55'], [/bac\s*pro/, '41'], [/bac\w*\s*(techno|stmg|sti2d|st2s|stl|std2a)/, '43'],
+    [/bac\w*\s*(general|\bs\b|\bes\b|\bl\b)/, '42'], [/\bcap\b/, '33'], [/\bbep\b/, '34'],
+    [/brevet|\bdnb\b/, '25'], [/aucun/, '13'],
+  ];
+  return regles.find(([re]) => re.test(t))?.[1] || '';
+}
+
 /** Diplôme visé selon le niveau du titre professionnel. */
 export function codeDiplomeViseDepuisNiveau(niveau?: number): string {
   if (niveau === 3) return '38';  // Autre diplôme ou titre de niveau CAP/BEP
@@ -238,6 +297,12 @@ export interface ParametresCerfa {
   precedentSalaire: string;       // € brut mensuel perçu (facultatif)
   precedentDateFin: string;
   numeroContratPrecedent: string;
+  // Parcours de l'apprenti (codes notice 51649#09)
+  situationAvant: string;
+  dernierDiplomePrepare: string;
+  derniereClasse: string;
+  intituleDernierDiplome: string;
+  diplomePlusEleve: string;
   // Maître d'apprentissage n°1 (compléments absents de la fiche entreprise)
   ma1DateNaissance: string;
   ma1Diplome: string;
@@ -254,6 +319,11 @@ export interface ContexteCerfa {
 export function parametresParDefaut(ctx: ContexteCerfa, precedent?: any | null): ParametresCerfa {
   const a = ctx.apprenant || {}, e = ctx.entreprise || {};
   const situation = String(a.situationAvant || '').trim();
+  const codeSituationFiche = (situation.match(/^\d+/) || [''])[0];
+  // Formation commencée au CFA avant le contrat (date de la fiche apprenant)
+  const debutForm = isoDepuisFR(a.dateDebutFormation) || '';
+  const debutContrat = isoDepuisFR(a.dateDebutContrat) || '';
+  const formationAvantContrat = !!debutForm && !!debutContrat && debutForm < debutContrat;
   const aEuContrat = situation.startsWith('4') || !!a.contratPrecedent || !!precedent;
   const finPrec = precedent ? (isoDepuisFR(precedent.dateRuptureEffective || precedent.dateRupture || precedent.dateFinContrat) || '') : '';
   const rompu = !!precedent && (precedent.statut === 'Rupture' || !!precedent.dateRupture || !!precedent.dateRuptureEffective);
@@ -262,8 +332,20 @@ export function parametresParDefaut(ctx: ContexteCerfa, precedent?: any | null):
     (!!e.id && precedent.entrepriseId === e.id) ||
     (!!precedent.entreprise && norm(precedent.entreprise) === norm(e.raisonSociale))
   );
+  const typeContrat = !aEuContrat ? '11' : rompu ? '23' : memeEmployeur ? '21' : '22';
+  // Notice 51649#09 : 7 = stagiaire FP avant le contrat (L6222-12-1) ;
+  // 8 = stagiaire FP sans contrat après rupture d'un précédent contrat (L6231-2, 5°).
+  const situationAvant = formationAvantContrat
+    ? (rompu || a.statut === 'Rupture' || codeSituationFiche === '8' ? '8' : '7')
+    : codeSituationFiche;
+  const classeFiche = String(a.derniereClasse || '').trim();
   return {
-    typeContrat: !aEuContrat ? '11' : rompu ? '23' : memeEmployeur ? '21' : '22',
+    situationAvant,
+    dernierDiplomePrepare: codeDiplomeDepuisLibelle(a.intituleDernierDiplome) || codeDiplomeDepuisLibelle(a.dernierDiplome) || DIPLOME_EASYCFA_VERS_CERFA[a.dernierDiplome] || '',
+    derniereClasse: /^\d{2}$/.test(classeFiche) ? classeFiche : (a.anneeObtention ? '01' : ''),
+    intituleDernierDiplome: a.intituleDernierDiplome || '',
+    diplomePlusEleve: codeDiplomeDepuisLibelle(a.intituleDernierDiplome) || DIPLOME_EASYCFA_VERS_CERFA[a.dernierDiplome] || codeDiplomeDepuisLibelle(a.dernierDiplome) || '',
+    typeContrat,
     typeEmployeur: typeEmployeurDepuisForme(e.formeJuridique),
     dateConclusion: '',
     dateDebutExecution: isoDepuisFR(a.dateDebutContrat) || '',
@@ -345,10 +427,11 @@ export function construireValeursCerfa(ctx: ContexteCerfa, p: ParametresCerfa, r
     appRegimeSocial: String(e.regimeProtectionSociale) === '20' ? '1' : '2',
     appNumero: adrA.numero, appVoie: adrA.voie, appCp: a.codePostal, appCommune: a.ville,
     appTelephone: a.telephone, appCourriel: a.email,
-    situationAvant: (String(a.situationAvant || '').match(/^\d+/) || [''])[0],
-    diplomePlusEleve: DIPLOME_EASYCFA_VERS_CERFA[a.dernierDiplome] || '',
-    intituleDernierDiplome: a.intituleDernierDiplome,
-    derniereClasse: a.derniereClasse,
+    situationAvant: p.situationAvant,
+    dernierDiplomePrepare: p.dernierDiplomePrepare,
+    derniereClasse: p.derniereClasse,
+    intituleDernierDiplome: p.intituleDernierDiplome,
+    diplomePlusEleve: p.diplomePlusEleve,
 
     ma1Nom: String(e.tuteurNom || '').toUpperCase(), ma1Prenom: e.tuteurPrenom, ma1Courriel: e.tuteurEmail,
     ma1Emploi: e.tuteurFonction, ma1Niveau: e.tuteurNiveauDiplome, ma1Diplome: p.ma1Diplome,

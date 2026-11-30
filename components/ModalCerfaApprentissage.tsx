@@ -15,6 +15,7 @@ import {
 } from '../lib/remunerationApprenti';
 import {
   CHEMIN_MODELE_CERFA, CODES_TYPE_CONTRAT, CODES_TYPE_EMPLOYEUR_PRIVE, AIDE_TYPE_CONTRAT, AIDE_TYPE_EMPLOYEUR,
+  AIDE_SITUATION_AVANT, AIDE_DIPLOMES, AIDE_DERNIERE_CLASSE,
   parametresParDefaut, calculerRemunerationCerfa, construireValeursCerfa, remplirCerfa,
   nomFichierCerfa, plancherPrecedent, sigleFormation, type ParametresCerfa,
 } from '../lib/cerfaApprentissage';
@@ -102,6 +103,9 @@ export default function ModalCerfaApprentissage({ apprenant, entreprise, apprent
     !p.dateDebutExecution && 'date de début d\'exécution',
     !p.dateFinContrat && 'date de fin du contrat',
     !npec?.codeDiplome && 'code diplôme (référentiel NPEC)',
+    !apprenant.dateDebutFormation && 'date de début de formation (fiche apprenant)',
+    !apprenant.dateFinFormation && 'date de fin de formation / épreuves (fiche apprenant)',
+    !p.situationAvant && 'situation avant le contrat',
   ].filter(Boolean) as string[];
 
   const convertirSalaire = () => {
@@ -152,6 +156,18 @@ export default function ModalCerfaApprentissage({ apprenant, entreprise, apprent
     </label>
   );
 
+  const choix = (k: keyof ParametresCerfa, lib: string, codes: { code: string; texte: string }[], titreAide: string) => (
+    <div>
+      <label style={label}>{lib}<InfoBulle titre={titreAide} lignes={codes} /></label>
+      <select style={input} value={String(p[k] ?? '')} onChange={ev => maj(k, ev.target.value)}>
+        <option value="">— à choisir —</option>
+        {codes.map(c => <option key={c.code} value={c.code}>{c.code} — {c.texte.length > 60 ? c.texte.slice(0, 58) + '…' : c.texte}</option>)}
+      </select>
+    </div>
+  );
+  const debutFormFiche = isoDepuisFR(apprenant.dateDebutFormation) || '';
+  const formationAvantContrat = !!debutFormFiche && !!p.dateDebutExecution && debutFormFiche < p.dateDebutExecution;
+
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
       <div style={{ background: 'white', borderRadius: 14, width: 'min(860px, 100%)', maxHeight: '92vh', overflowY: 'auto', padding: '22px 26px' }}>
@@ -196,6 +212,22 @@ export default function ModalCerfaApprentissage({ apprenant, entreprise, apprent
         </div>
         <div style={{ display: 'flex', gap: 20, marginTop: 10 }}>
           {coche('machinesDangereuses', 'Travail sur machines dangereuses / risques particuliers')}
+        </div>
+
+        <div style={section}>Parcours de l’apprenti(e)</div>
+        {formationAvantContrat && (
+          <div style={{ marginBottom: 10, padding: '8px 12px', borderRadius: 8, background: COLORS.background, fontSize: 12, color: COLORS.primary }}>
+            ℹ️ Formation commencée au CFA le <strong>{formaterDateFR(debutFormFiche)}</strong>, avant le début du contrat ({formaterDateFR(p.dateDebutExecution)}) :
+            situation avant contrat <strong>7</strong> (stagiaire FP avant contrat) ou <strong>8</strong> (après rupture d’un précédent contrat).
+            La date de début de formation en CFA du Cerfa reprend la date de la fiche apprenant.
+          </div>
+        )}
+        <div style={grille(3)}>
+          {choix('situationAvant', 'Situation avant ce contrat', AIDE_SITUATION_AVANT, 'Situation avant ce contrat')}
+          {choix('dernierDiplomePrepare', 'Dernier diplôme ou titre préparé', AIDE_DIPLOMES, 'Diplômes et titres')}
+          {choix('derniereClasse', 'Dernière classe / année suivie', AIDE_DERNIERE_CLASSE, 'Dernière année ou classe suivie')}
+          <div style={{ gridColumn: 'span 2' }}>{champ('intituleDernierDiplome', 'Intitulé précis du dernier diplôme ou titre préparé')}</div>
+          {choix('diplomePlusEleve', 'Diplôme ou titre le plus élevé obtenu', AIDE_DIPLOMES, 'Diplômes et titres')}
         </div>
 
         <div style={section}>Contrat d’apprentissage précédent (art. D6222-29)</div>
