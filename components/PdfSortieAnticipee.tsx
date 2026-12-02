@@ -100,11 +100,13 @@ export default function PdfSortieAnticipee({ donnees: d }: Props) {
 
         {/* === Motif === */}
         <Text style={S.motifTitre}>Motif de la sortie anticipée :</Text>
-        {MOTIFS_SORTIE_ANTICIPEE.map(m => (
-          <View key={m.cle} style={S.checkRow}>
-            <PdfCheckBox label={m.label} checked={motifCle === m.cle} />
-          </View>
-        ))}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+          {MOTIFS_SORTIE_ANTICIPEE.map(m => (
+            <View key={m.cle} style={[S.checkRow, { width: '33%' }]}>
+              <PdfCheckBox label={m.label} checked={motifCle === m.cle} />
+            </View>
+          ))}
+        </View>
 
         {/* === Commentaire libre === */}
         {d.COMMENTAIRE && (
@@ -136,7 +138,7 @@ export default function PdfSortieAnticipee({ donnees: d }: Props) {
           <View style={S.sigBlock}>
             <Text style={S.sigTitre}>Signature du CFA</Text>
             <Text style={S.sigSubtitle}>{d.CFA_DIRECTRICE}, Directrice</Text>
-            <View style={S.sigBox} />
+            <View style={[S.sigBox, { height: 55, minHeight: 55 }]} />
           </View>
         </View>
 
