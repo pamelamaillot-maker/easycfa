@@ -131,7 +131,7 @@ export default function PdfSortieAnticipee({ donnees: d }: Props) {
           <View style={S.sigBlock}>
             <Text style={S.sigTitre}>Signature de l'apprenant(e)</Text>
             <Text style={S.sigSubtitle}>(ou représentant légal si mineur(e))</Text>
-            <View style={S.sigBox} />
+            <View style={[S.sigBox, { height: 55, minHeight: 55 }]} />
           </View>
           <View style={S.sigBlock}>
             <Text style={S.sigTitre}>Signature du CFA</Text>
