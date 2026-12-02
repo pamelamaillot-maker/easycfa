@@ -88,10 +88,10 @@ export default function PdfEmargement({ feuille, demiJournee: dj }: Props) {
         <View style={S.tableHeader}>
           <Text style={[S.tableHeaderCell, { width: 130 }]}>Apprenant</Text>
           <Text style={[S.tableHeaderCell, { width: 100 }]}>Entreprise</Text>
-          <Text style={[S.tableHeaderCell, { width: 80 }]}>Statut</Text>
-          <Text style={[S.tableHeaderCell, { width: 70 }]}>Heure arrivée</Text>
-<Text style={[S.tableHeaderCell, { width: 70 }]}>Heure départ</Text>
-          <Text style={[S.tableHeaderCell, { width: 55 }]}>Heures</Text>
+          <Text style={[S.tableHeaderCell, { width: 60 }]}>Statut</Text>
+          <Text style={[S.tableHeaderCell, { width: 45 }]}>Heure arrivée</Text>
+          <Text style={[S.tableHeaderCell, { width: 45 }]}>Heure départ</Text>
+          <Text style={[S.tableHeaderCell, { width: 40 }]}>Heures</Text>
           <Text style={[S.tableHeaderCell, { flex: 1 }]}>Signature apprenti</Text>
         </View>
 
@@ -100,14 +100,15 @@ export default function PdfEmargement({ feuille, demiJournee: dj }: Props) {
             <Text style={S.cellNom}>{p.prenom} {p.nom}</Text>
             <Text style={S.cellEntreprise}>{p.entreprise}</Text>
             <Text style={[S.cellStatut, {
+              width: 60,
               color: p.statut === 'Présent' ? '#006B68' : p.statut === 'Absent' ? '#e53e3e' : p.statut === 'Retard' ? '#C8A23A' : '#888',
               fontFamily: 'Helvetica-Bold',
             }]}>
               {STATUT_ICON[p.statut]} {p.statut}
             </Text>
-            <Text style={S.cellHeure}>{p.heureArrivee ?? '—'}</Text>
-            <Text style={S.cellHeure}>{p.heureDepart ?? '—'}</Text>
-            <Text style={[S.cellHeures, { color: p.heuresComptees > 0 ? '#006B68' : '#e53e3e' }]}>
+            <Text style={[S.cellHeure, { width: 45 }]}>{p.heureArrivee ?? '—'}</Text>
+            <Text style={[S.cellHeure, { width: 45 }]}>{p.heureDepart ?? '—'}</Text>
+            <Text style={[S.cellHeures, { width: 40, color: p.heuresComptees > 0 ? '#006B68' : '#e53e3e' }]}>
               {p.heuresComptees}h
             </Text>
             <Text style={S.cellSignature}></Text>
