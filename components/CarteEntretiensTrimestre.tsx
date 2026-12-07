@@ -9,7 +9,7 @@ import { chargerApprentis } from '../data/apprentisSupabase';
 // Règles (identiques au module Entretiens) :
 //   • entretien à 6 mois        = début du contrat + 6 mois
 //   • entretien 2 mois avant fin = fin du contrat − 2 mois
-// Affiche : les entretiens des 3 prochains mois (les retards ont leur propre carte),
+// Affiche : les entretiens dont la date est dépassée (en orange, en tête) + ceux des 3 prochains mois,
 // pour les contrats en cours (non archivés, fin de contrat non dépassée),
 // sauf ceux marqués « fait » ou « nonFait ». Un report (dateReport) remplace la date prévue.
 // ============================================================================
@@ -77,8 +77,8 @@ export default function CarteEntretiensTrimestre() {
             if (ent?.statut === 'fait' || ent?.statut === 'nonFait') continue;
             const report = lireDateSouple(ent?.dateReport);
             const date = report ?? lireDateSouple(ent?.datePrevue) ?? e.date;
-            // Les retards sont déjà dans la carte « Entretiens Qualiopi en retard »
-            if (date < auj || date > limite) continue;
+            // Date dépassée et entretien non fait : affiché en orange, en tête de liste
+            if (date > limite) continue;
             res.push({
               apprenantId: a.id, nom: a.nom ?? '', prenom: a.prenom ?? '', formation: a.formation ?? '',
               entreprise: a.entreprise ?? '', type: e.type, echeance: date, reporte: !!report,
@@ -101,13 +101,13 @@ export default function CarteEntretiensTrimestre() {
 
   const ligneUI = (l: Ligne, retard: boolean) => (
     <a key={l.apprenantId + l.type} href={`/apprenants/${l.apprenantId}`}
-      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '7px 10px', borderRadius: '8px', marginBottom: '4px', textDecoration: 'none', backgroundColor: retard ? '#fde8e8' : '#fafafa', border: `1px solid ${retard ? '#e53e3e' : '#e0e0e0'}` }}>
+      style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '7px 10px', borderRadius: '8px', marginBottom: '4px', textDecoration: 'none', backgroundColor: retard ? '#fff4e5' : '#fafafa', border: `1px solid ${retard ? '#ea580c' : '#e0e0e0'}` }}>
       <div>
         <div style={{ fontSize: '12px', fontWeight: 700, color: '#333' }}>{l.prenom} {l.nom} <span style={{ color: '#888', fontWeight: 400 }}>· {l.formation} · {l.entreprise || '—'}</span></div>
         <div style={{ fontSize: '10px', color: '#888' }}>{LIBELLE_TYPE[l.type]}{l.reporte ? ' (reporté)' : ''}</div>
       </div>
-      <span style={{ fontSize: '11px', fontWeight: 700, color: retard ? '#c53030' : '#006B68', whiteSpace: 'nowrap' }}>
-        {retard ? '🔴 ' : ''}{l.echeance.toLocaleDateString('fr-FR')}
+      <span style={{ fontSize: '11px', fontWeight: 700, color: retard ? '#ea580c' : '#006B68', whiteSpace: 'nowrap' }}>
+        {retard ? '🟠 Prévu le ' : ''}{l.echeance.toLocaleDateString('fr-FR')}
       </span>
     </a>
   );
@@ -116,7 +116,7 @@ export default function CarteEntretiensTrimestre() {
     <div style={{ backgroundColor: 'white', borderRadius: '12px', padding: '16px', borderTop: '4px solid #006B68' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' }}>
         <div style={{ fontSize: '14px', fontWeight: 800, color: '#006B68' }}>🗓️ Entretiens de suivi — 3 prochains mois</div>
-        <div style={{ fontSize: '11px', color: '#888' }}>{aVenir.length} à venir{enRetard.length ? ` · ${enRetard.length} en retard` : ''}</div>
+        <div style={{ fontSize: '11px', color: '#888' }}>{aVenir.length} à venir{enRetard.length ? ` · ` : ''}{enRetard.length ? <span style={{ color: '#ea580c', fontWeight: 700 }}>{enRetard.length} en retard</span> : null}</div>
       </div>
       {chargement ? (
         <div style={{ fontSize: '12px', color: '#888', fontStyle: 'italic' }}>Chargement…</div>
@@ -126,7 +126,7 @@ export default function CarteEntretiensTrimestre() {
         <div style={{ maxHeight: '360px', overflowY: 'auto' }}>
           {enRetard.length > 0 && (
             <>
-              <div style={{ fontSize: '10px', fontWeight: 700, color: '#c53030', textTransform: 'uppercase', margin: '2px 0 4px' }}>En retard</div>
+              <div style={{ fontSize: '10px', fontWeight: 700, color: '#ea580c', textTransform: 'uppercase', margin: '2px 0 4px' }}>⚠️ Date dépassée — à faire en priorité</div>
               {enRetard.map(l => ligneUI(l, true))}
             </>
           )}
