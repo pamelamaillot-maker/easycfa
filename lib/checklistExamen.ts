@@ -37,7 +37,7 @@ export const POINTS_MANUELS: { id: string; phase: Phase; libelle: string; photo?
   { id: 'jj_emargements', phase: 'jourJ', libelle: 'Feuilles d’émargement candidats et jury signées' },
   { id: 'jj_deliberation', phase: 'jourJ', libelle: 'Délibération en présence du seul jury' },
   { id: 'ap_dp_rendus', phase: 'apres', libelle: 'Dossiers professionnels rendus aux candidats' },
-  { id: 'ap_destruction', phase: 'apres', libelle: 'Sujets et documents de travail détruits' },
+  { id: 'ap_destruction', phase: 'apres', libelle: "DTE, travaux réalisés par les candidats et brouillons détruits — seuls sont archivés les feuilles d'émargement, le PV général, les PV individuels et les grilles d'évaluation" },
   { id: 'ap_affichage', phase: 'apres', libelle: 'Affichage des résultats limité aux seuls lauréats' },
 ];
 
