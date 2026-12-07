@@ -12,6 +12,7 @@ import { estApprentissage } from '../lib/financeurs';
 import { alertesAmenagement } from '../lib/handicap';
 import { alertesDestruction, COULEUR_DESTRUCTION } from '../lib/conservationExamens';
 import { chargerOuCreerEntretiensApprenant, calculerDatePrevue, calculerStatut, STATUT_STYLE, LIBELLE_TYPE } from '../data/mockEntretiens';
+import CarteEntretiensTrimestre from '../components/CarteEntretiensTrimestre';
 import {
   PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -718,6 +719,10 @@ export default function Dashboard() {
             </div>
           )}
         </CarteSection>
+      </div>
+
+      <div style={{ marginBottom: '24px' }}>
+        <CarteEntretiensTrimestre />
       </div>
 
       <div style={{ marginTop: '32px', padding: '16px', textAlign: 'center', color: '#888', fontSize: '11px', fontStyle: 'italic' }}>
