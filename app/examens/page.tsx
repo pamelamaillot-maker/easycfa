@@ -20,6 +20,7 @@ import { chargerApprentis, modifierApprenti } from '../../data/apprentisSupabase
 import dynamic from 'next/dynamic';
 const BoutonAmenagementEpreuves = dynamic(() => import('../../components/BoutonAmenagementEpreuves'), { ssr: false });
 const BoutonDossierControle = dynamic(() => import('../../components/PdfDossierControle'), { ssr: false });
+const BoutonDeclarationNonLien = dynamic(() => import('../../components/BoutonDeclarationNonLien'), { ssr: false });
 import type { DonneesDossierControle } from '../../components/PdfDossierControle';
 import { DELAI_DEMANDE_AMENAGEMENT_MOIS, libelleCourtReconnaissance } from '../../lib/handicap';
 import { ccpsDuTP, dateLimiteRepresentation, joursAvantLimite } from '../../lib/referentielsTP';
@@ -1552,6 +1553,19 @@ export default function Examens() {
                                       <input type="checkbox" checked={!!jx.nonLienSigne} onChange={e => majJ({ nonLienSigne: e.target.checked })} />
                                       Déclaration de non-lien signée
                                     </label>
+                                    <BoutonDeclarationNonLien
+                                      jureNom={j.nom ?? ''}
+                                      jurePrenom={j.prenom ?? ''}
+                                      formation={`TP ${cfg.label} (${cfg.numero})`}
+                                      dateSession={sessionSel.dateFin && sessionSel.dateFin !== sessionSel.dateDebut ? `${sessionSel.dateDebut} au ${sessionSel.dateFin}` : sessionSel.dateDebut}
+                                      candidats={sessions
+                                        .filter(s => s.id === sessionSel.id || (!!sessionSel.groupeExamenId && s.groupeExamenId === sessionSel.groupeExamenId))
+                                        .flatMap(s => s.candidats ?? [])
+                                        .filter(c => (c.nom ?? '').trim())
+                                        .filter((c, i, t) => t.findIndex(x => `${x.nom}|${x.prenom}`.toLowerCase() === `${c.nom}|${c.prenom}`.toLowerCase()) === i)
+                                        .map(c => ({ nom: c.nom, prenom: c.prenom ?? '' }))}
+                                      style={{ ...btnPrimary, fontSize: '10px', padding: '4px 8px' }}
+                                    />
                                     <label style={{ ...btnSecondary, display: 'inline-block', cursor: 'pointer', fontSize: '10px', padding: '3px 8px' }}>
                                       📎 {jx.nonLienUrl ? 'Remplacer' : 'Joindre la déclaration'}
                                       <input type="file" accept=".pdf,.jpg,.jpeg,.png" style={{ display: 'none' }} onChange={async ev => {
