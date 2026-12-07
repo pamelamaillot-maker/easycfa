@@ -674,7 +674,9 @@ export default function Examens() {
     return a;
   }
 
-  const alertes = sessions.filter(s => actionsUrgentes(s).length > 0);
+  const alertes = sessions
+    .filter(s => actionsUrgentes(s).length > 0)
+    .sort((a, b) => dateTri(a.dateDebut) - dateTri(b.dateDebut));
 
   const statutStyles: Record<string, { bg: string; color: string }> = {
     'Planifiée': { bg: '#fef6e4', color: '#C8A23A' },
