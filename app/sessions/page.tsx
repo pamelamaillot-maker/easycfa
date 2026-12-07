@@ -385,8 +385,10 @@ export default function Sessions() {
       return a.nom.localeCompare(b.nom);
     }) : [];
 
-  const nbInscrits = selectionne?.apprenantIds.length ?? 0;
+  const idsDispo = new Set(apprenantsDispo.map((a: any) => a.id));
+  const nbInscrits = selectionne ? selectionne.apprenantIds.filter(id => idsDispo.has(id)).length : 0;
   const totalCapacite = apprenantsDispo.length;
+  const apprenantsSortis = selectionne ? apprenants.filter((a: any) => selectionne.apprenantIds.includes(a.id) && !idsDispo.has(a.id)) : [];
 
   function entrerEditionPlanning() {
     if (!selectionne) return;
@@ -536,7 +538,7 @@ export default function Sessions() {
                           {JOURS[cfg?.jour ?? 1]} · {s.dateDebut} → {s.dateFin}
                         </div>
                         <div style={{ fontSize: '11px', color: '#555', marginTop: '2px' }}>
-                          👥 {s.apprenantIds.length} apprenant(s) · 📅 {s.planning.length} jours · ⏱ {cfg?.totalHeures}h
+                          👥 {apprenants.filter((a: any) => s.apprenantIds.includes(a.id) && !a.archive && (a.statut === 'En cours' || a.statut === 'P2S')).length} apprenant(s) · 📅 {s.planning.length} jours · ⏱ {cfg?.totalHeures}h
                         </div>
                       </div>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
@@ -603,7 +605,7 @@ export default function Sessions() {
               <div style={{ display: 'flex', borderBottom: '2px solid #EAF4F3' }}>
                 {[
                   { id: 'planning', label: '📅 Planning' },
-                  { id: 'apprenants', label: `👥 Apprenants (${selectionne.apprenantIds.length})` },
+                  { id: 'apprenants', label: `👥 Apprenants (${nbInscrits})` },
                   { id: 'modules', label: '📚 Modules/Formateurs' },
                   { id: 'eval_chaud', label: '🌡️ Évaluations à chaud' },
                   { id: 'eval_entreprise', label: '🏢 Évaluations entreprises' },
@@ -824,6 +826,24 @@ export default function Sessions() {
                               <button onClick={() => basculerApprenant(a.id)} style={{ backgroundColor: estRattache ? '#fde8e8' : '#006B68', color: estRattache ? '#e53e3e' : 'white', border: 'none', borderRadius: '6px', padding: '6px 12px', fontSize: '11px', fontWeight: '600', cursor: 'pointer', flexShrink: 0 }}>
                                 {estRattache ? '− Retirer' : '+ Ajouter'}
                               </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {apprenantsSortis.length > 0 && (
+                      <div style={{ marginTop: '16px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: '700', color: '#888', marginBottom: '6px' }}>
+                          Sorties de la session ({apprenantsSortis.length})
+                        </div>
+                        {apprenantsSortis.map((a: any) => {
+                          const d = a.dateRuptureEffective || a.dateRupture || '';
+                          const dFR = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : d;
+                          return (
+                            <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', marginBottom: '4px', borderRadius: '8px', backgroundColor: '#f5f5f5', border: '1px solid #e0e0e0', fontSize: '12px', color: '#888' }}>
+                              <a href={`/apprenants/${a.id}`} style={{ color: '#666', fontWeight: '600', textDecoration: 'none' }}>{a.prenom} {a.nom} · {a.entreprise || '—'}</a>
+                              <span>{a.statut}{dFR ? ` le ${dFR}` : ''}</span>
                             </div>
                           );
                         })}
