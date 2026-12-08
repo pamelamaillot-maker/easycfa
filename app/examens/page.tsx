@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Card from '../../components/Card';
 import TauxReussite from '../../components/TauxReussite';
 import SelecteurJure from '../../components/SelecteurJure';
+import DemandeDispoJures from '../../components/DemandeDispoJures';
 import BoutonPdfEmargementExamen from '../../components/BoutonPdfEmargementExamen';
 import BoutonsConvocations from '../../components/BoutonsConvocations';
 import {
@@ -1498,6 +1499,13 @@ export default function Examens() {
                           </div>
                         );
                       })()}
+                      {/* 📨 Demandes de disponibilité (sélection multiple, e-mails, suivi des réponses) */}
+                      <DemandeDispoJures
+                        session={sessionSel}
+                        formationLibelle={cfg?.label ?? sessionSel.formation}
+                        repertoire={juresRepertoire}
+                        onAjouterJures={nouveaux => maj('jures', [...sessionSel.jures, ...nouveaux])}
+                      />
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ fontSize: '12px', color: '#888' }}>
                           {joursDebut !== null && joursDebut <= 90 && !sessionSel.dateCmdJury && (

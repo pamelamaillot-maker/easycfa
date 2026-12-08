@@ -20,6 +20,8 @@ function AppContent({ children }: { children: React.ReactNode }) {
   // Questionnaire anonyme d'évaluation des enseignements (indicateur 33 RNQ).
   // Accès par jeton, sans authentification : l'anonymat est structurel.
   const estEvalEnseignements = pathname.startsWith('/eval-enseignements/');
+  // Réponse d'un juré à une demande de disponibilité (lien par jeton, sans connexion).
+  const estDispoJure = pathname.startsWith('/dispo-jure/');
     // Toutes les routes /formateur/* sont gérées par app/formateur/layout.tsx
   // ET /emargement quand l'utilisateur est un formateur (Phase 4.b-bis : sidebar formateur visible)
   const estRouteFormateurPure = pathname === '/formateur' || pathname.startsWith('/formateur/');
@@ -30,6 +32,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
     if (chargement) return;
     if (estParcours) return; // page publique apprenti : pas de redirection
     if (estEvalEnseignements) return; // questionnaire anonyme : pas de redirection
+    if (estDispoJure) return; // réponse juré : pas de redirection
     if (estRouteFormateur) return; // déléguer à FormateurLayout
 
     if (!utilisateur && !estPageLogin) {
@@ -63,6 +66,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
 
   if (estParcours) return <>{children}</>; // pas de sidebar, pas d'auth
   if (estEvalEnseignements) return <>{children}</>; // questionnaire anonyme
+  if (estDispoJure) return <>{children}</>; // réponse juré
   if (estPageLogin) return <>{children}</>;
 
   // Attendre que la session Supabase soit chargée
