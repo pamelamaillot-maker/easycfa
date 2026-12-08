@@ -2289,6 +2289,7 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
   const [jures, setJures] = useState<JureDb[]>([]);
   const [modale, setModale] = useState(false);
   const [form, setForm] = useState<Partial<JureDb>>({});
+  const [editionId, setEditionId] = useState<string | null>(null);
   const [synchro, setSynchro] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const inputStyle2: React.CSSProperties = { border: '1.5px solid #e0e0e0', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', width: '100%', boxSizing: 'border-box', backgroundColor: 'white' };
@@ -2318,10 +2319,21 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
 
   async function ajouter() {
     if (!form.nom || !form.prenom) return;
-    const r = await creerJure({ ...(form as JureDb), id: genererIdJure(form.nom, form.prenom) });
+    const r = editionId
+      ? await modifierJure(editionId, {
+          nom: form.nom, prenom: form.prenom, telephone: form.telephone ?? '', email: form.email ?? '',
+          specialite: form.specialite ?? '', fonction: form.fonction ?? '', notes: form.notes ?? '',
+        })
+      : await creerJure({ ...(form as JureDb), id: genererIdJure(form.nom, form.prenom) });
     if (!r.success) { alert('Erreur : ' + r.error); return; }
-    setModale(false); setForm({});
+    setModale(false); setForm({}); setEditionId(null);
     await recharger();
+  }
+
+  function ouvrirEdition(j: JureDb) {
+    setEditionId(j.id);
+    setForm({ nom: j.nom, prenom: j.prenom, telephone: j.telephone ?? '', email: j.email ?? '', specialite: j.specialite ?? '', fonction: j.fonction ?? '', notes: j.notes ?? '' });
+    setModale(true);
   }
 
   // Mise à jour d'un juré du répertoire (habilitations, entreprise)
@@ -2347,7 +2359,7 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
           <button onClick={lancerSynchro} disabled={enCours} style={{ backgroundColor: 'white', color: '#006B68', border: '1.5px solid #006B68', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '600', cursor: enCours ? 'wait' : 'pointer', opacity: enCours ? 0.6 : 1 }}>
             {enCours ? '⏳ Synchronisation...' : '🔄 Alimenter depuis les sessions'}
           </button>
-          <button onClick={() => setModale(true)} style={{ backgroundColor: '#006B68', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>+ Ajouter un juré</button>
+          <button onClick={() => { setEditionId(null); setForm({}); setModale(true); }} style={{ backgroundColor: '#006B68', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>+ Ajouter un juré</button>
         </div>
       </div>
 
@@ -2367,6 +2379,7 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
                 <div>
                   <div style={{ fontSize: '14px', fontWeight: '700', color: '#006B68' }}>{j.prenom} {j.nom}</div>
                   {j.specialite && <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>🎓 {j.specialite}</div>}
+                  {j.fonction && <div style={{ fontSize: '11px', color: '#888' }}>💼 {j.fonction}</div>}
                   <div style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>📞 {j.telephone}</div>
                   <div style={{ fontSize: '11px', color: '#555' }}>✉️ {j.email}</div>
                   <div style={{ marginTop: '6px' }}>
@@ -2399,7 +2412,10 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
                       style={{ backgroundColor: 'white', color: '#006B68', border: '1px solid #006B68', borderRadius: '6px', padding: '2px 8px', fontSize: '10px', cursor: 'pointer', fontWeight: 600 }}>+ Habilitation</button>
                   </div>
                 </div>
-                <button onClick={() => retirer(j.id)} style={{ backgroundColor: '#fde8e8', color: '#e53e3e', border: 'none', borderRadius: '4px', padding: '3px 8px', fontSize: '11px', cursor: 'pointer' }}>✕</button>
+                <div style={{ display: 'flex', gap: '4px' }}>
+                  <button onClick={() => ouvrirEdition(j)} title="Modifier" style={{ backgroundColor: '#EAF4F3', color: '#006B68', border: 'none', borderRadius: '4px', padding: '3px 8px', fontSize: '11px', cursor: 'pointer' }}>✏️ Modifier</button>
+                  <button onClick={() => retirer(j.id)} style={{ backgroundColor: '#fde8e8', color: '#e53e3e', border: 'none', borderRadius: '4px', padding: '3px 8px', fontSize: '11px', cursor: 'pointer' }}>✕</button>
+                </div>
               </div>
             </Card>
           ))}
@@ -2409,22 +2425,23 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
       {modale && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
           <div style={{ backgroundColor: 'white', borderRadius: '12px', padding: '28px', width: '480px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
-            <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#006B68', marginBottom: '20px' }}>+ Nouveau juré</h2>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#006B68', marginBottom: '20px' }}>{editionId ? '✏️ Modifier le juré' : '+ Nouveau juré'}</h2>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               {[
                 { l: 'Nom *', k: 'nom' }, { l: 'Prénom *', k: 'prenom' },
                 { l: 'Téléphone', k: 'telephone' }, { l: 'Email', k: 'email' },
-                { l: 'Spécialité / Formation', k: 'specialite' },
+                { l: 'Spécialité / Formation', k: 'specialite' }, { l: 'Fonction', k: 'fonction' },
+                { l: 'Notes', k: 'notes' },
               ].map(f => (
-                <div key={f.k} style={{ gridColumn: f.k === 'specialite' ? '1/-1' : 'auto' }}>
+                <div key={f.k} style={{ gridColumn: f.k === 'notes' ? '1/-1' : 'auto' }}>
                   <label style={{ fontSize: '11px', color: '#888', textTransform: 'uppercase', fontWeight: '600', display: 'block', marginBottom: '3px' }}>{f.l}</label>
                   <input style={inputStyle2} value={(form as any)[f.k] ?? ''} onChange={e => setForm(p => ({ ...p, [f.k]: e.target.value }))} />
                 </div>
               ))}
             </div>
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '20px' }}>
-              <button onClick={() => { setModale(false); setForm({}); }} style={{ backgroundColor: 'white', color: '#006B68', border: '1.5px solid #006B68', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Annuler</button>
-              <button onClick={ajouter} disabled={!form.nom || !form.prenom} style={{ backgroundColor: '#006B68', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', opacity: !form.nom || !form.prenom ? 0.5 : 1 }}>✅ Ajouter</button>
+              <button onClick={() => { setModale(false); setForm({}); setEditionId(null); }} style={{ backgroundColor: 'white', color: '#006B68', border: '1.5px solid #006B68', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}>Annuler</button>
+              <button onClick={ajouter} disabled={!form.nom || !form.prenom} style={{ backgroundColor: '#006B68', color: 'white', border: 'none', borderRadius: '8px', padding: '8px 14px', fontSize: '12px', fontWeight: '600', cursor: 'pointer', opacity: !form.nom || !form.prenom ? 0.5 : 1 }}>{editionId ? '✅ Enregistrer' : '✅ Ajouter'}</button>
             </div>
           </div>
         </div>
