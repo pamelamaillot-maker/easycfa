@@ -1,0 +1,115 @@
+// lib/dispoJures.ts
+// Demandes de disponibilité des jurés pour une session d'examen.
+//
+// Sélection des jurés éligibles selon les règles DEETS (voir lib/controleJury.ts) :
+//  - session TP complet : jurés habilités sur le TP en tête ; les jurés habilités
+//    sur un autre TP sont proposés à part (2e juré possible si CCP correspondants) ;
+//  - session CCP (rattrapage) : uniquement les jurés habilités sur le TP.
+// Une habilitation expirée à la date de la session exclut le juré.
+
+import { isoDepuisFR } from './dates';
+import type { Jure } from '../data/juresSupabase';
+
+export type StatutDispo = 'sollicite' | 'disponible' | 'indisponible' | 'annule';
+
+export interface DemandeDispo {
+  id: string;
+  examenId: string;
+  jureId: string;
+  nom: string;
+  prenom: string;
+  email: string;
+  telephone?: string | null;
+  statut: StatutDispo;
+  commentaire?: string | null;
+  dateLimite?: string | null;
+  dateEnvoi?: string | null;
+  dateReponse?: string | null;
+  nbRelances: number;
+  dateDerniereRelance?: string | null;
+}
+
+export interface ContexteDispo {
+  formation: string;
+  formationLibelle: string;
+  typeSession: 'titre' | 'ccp' | 'ccs';
+  ccp: { code: string; intitule: string }[];
+  dateDebut: string;      // JJ/MM/AAAA
+  dateFin: string;        // JJ/MM/AAAA
+  lieu: string;
+  horaires: string;
+  nbCandidats: number;
+}
+
+export type CategorieEligibilite = 'tp' | 'autre_tp';
+
+export interface JureEligible {
+  jure: Jure;
+  categorie: CategorieEligibilite;
+  titres: string[];          // habilitations retenues
+  alerte?: string;           // ex. date d'habilitation non saisie
+  sansEmail: boolean;
+}
+
+export const LIBELLES_STATUT: Record<StatutDispo, { texte: string; couleur: string; fond: string }> = {
+  sollicite:    { texte: '⏳ En attente',   couleur: '#92400e', fond: '#fef6e4' },
+  disponible:   { texte: '✅ Disponible',   couleur: '#166534', fond: '#e6f4f1' },
+  indisponible: { texte: '❌ Indisponible', couleur: '#b91c1c', fond: '#fde8e8' },
+  annule:       { texte: 'Annulée',         couleur: '#666',    fond: '#f0f0f0' },
+};
+
+function isoHab(d?: string | null): string | null {
+  if (!d) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
+  return isoDepuisFR(d);
+}
+
+/**
+ * Jurés du répertoire éligibles pour une session, triés :
+ * habilités sur le TP d'abord, puis (session titre seulement) habilités sur un autre TP.
+ * Dans chaque groupe : ceux qui ont déjà siégé sur ce TP en tête, puis par nom.
+ */
+export function juresEligibles(
+  session: { formation: string; dateDebut: string; typeSession?: string },
+  repertoire: Jure[]
+): JureEligible[] {
+  const titre = session.formation;
+  const dateSession = isoDepuisFR(session.dateDebut);
+  const parCcp = session.typeSession === 'ccp' || session.typeSession === 'ccs';
+  const res: JureEligible[] = [];
+
+  for (const j of repertoire) {
+    if (j.archive || j.actif === false) continue;
+    const habs = (j.habilitations ?? []).filter(h => {
+      const fin = isoHab(h.dateFin);
+      return !(fin && dateSession && fin < dateSession);   // expirée à la date de session
+    });
+    const surTP = habs.find(h => h.titre === titre);
+    const sansEmail = !(j.email ?? '').includes('@');
+
+    if (surTP) {
+      res.push({
+        jure: j, categorie: 'tp', titres: [titre], sansEmail,
+        alerte: surTP.dateFin ? undefined : 'Date de fin d’habilitation à vérifier sur CERES',
+      });
+    } else if (!parCcp && habs.length > 0) {
+      res.push({
+        jure: j, categorie: 'autre_tp', titres: habs.map(h => h.titre), sansEmail,
+        alerte: habs.some(h => !h.dateFin) ? 'Date de fin d’habilitation à vérifier sur CERES' : undefined,
+      });
+    }
+  }
+
+  const aSiege = (j: Jure) => (j.formations ?? []).includes(titre) ? 0 : 1;
+  return res.sort((a, b) =>
+    (a.categorie === b.categorie ? 0 : a.categorie === 'tp' ? -1 : 1)
+    || aSiege(a.jure) - aSiege(b.jure)
+    || a.jure.nom.localeCompare(b.jure.nom, 'fr'));
+}
+
+/** 'AAAA-MM-JJ' → 'JJ/MM/AAAA' */
+export function isoVersFR(iso?: string | null): string {
+  if (!iso) return '';
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
