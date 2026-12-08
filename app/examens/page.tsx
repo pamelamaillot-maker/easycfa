@@ -2329,7 +2329,7 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
     if (!form.nom || !form.prenom) return;
     const r = editionId
       ? await modifierJure(editionId, {
-          nom: form.nom, prenom: form.prenom, telephone: form.telephone ?? '', email: form.email ?? '',
+          civilite: form.civilite ?? null, nom: form.nom, prenom: form.prenom, telephone: form.telephone ?? '', email: form.email ?? '',
           specialite: form.specialite ?? '', fonction: form.fonction ?? '', notes: form.notes ?? '',
         })
       : await creerJure({ ...(form as JureDb), id: genererIdJure(form.nom, form.prenom) });
@@ -2340,7 +2340,7 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
 
   function ouvrirEdition(j: JureDb) {
     setEditionId(j.id);
-    setForm({ nom: j.nom, prenom: j.prenom, telephone: j.telephone ?? '', email: j.email ?? '', specialite: j.specialite ?? '', fonction: j.fonction ?? '', notes: j.notes ?? '' });
+    setForm({ civilite: j.civilite ?? null, nom: j.nom, prenom: j.prenom, telephone: j.telephone ?? '', email: j.email ?? '', specialite: j.specialite ?? '', fonction: j.fonction ?? '', notes: j.notes ?? '' });
     setModale(true);
   }
 
@@ -2385,7 +2385,7 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
             <Card key={j.id}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <div>
-                  <div style={{ fontSize: '14px', fontWeight: '700', color: '#006B68' }}>{j.prenom} {j.nom}</div>
+                  <div style={{ fontSize: '14px', fontWeight: '700', color: '#006B68' }}>{j.civilite ? j.civilite + ' ' : ''}{j.prenom} {j.nom}{!j.civilite && <span style={{ fontSize: '10px', color: '#c2410c', fontWeight: 400 }}> ⚠️ civilité à saisir</span>}</div>
                   {j.specialite && <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>🎓 {j.specialite}</div>}
                   {j.fonction && <div style={{ fontSize: '11px', color: '#888' }}>💼 {j.fonction}</div>}
                   <div style={{ fontSize: '11px', color: '#555', marginTop: '4px' }}>📞 {j.telephone}</div>
@@ -2435,6 +2435,17 @@ function RepertoireJures({ examens }: { examens: SessionExamen[] }) {
           <div style={{ backgroundColor: 'white', borderRadius: '12px', padding: '28px', width: '480px', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
             <h2 style={{ fontSize: '16px', fontWeight: '700', color: '#006B68', marginBottom: '20px' }}>{editionId ? '✏️ Modifier le juré' : '+ Nouveau juré'}</h2>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div style={{ gridColumn: '1/-1' }}>
+                <label style={{ fontSize: '11px', color: '#888', textTransform: 'uppercase', fontWeight: '600', display: 'block', marginBottom: '3px' }}>Civilité</label>
+                <div style={{ display: 'flex', gap: '14px', fontSize: '13px' }}>
+                  {(['Mme', 'M.'] as const).map(c => (
+                    <label key={c} style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                      <input type="radio" name="civilite" checked={form.civilite === c} onChange={() => setForm(p => ({ ...p, civilite: c }))} />
+                      {c === 'Mme' ? 'Madame' : 'Monsieur'}
+                    </label>
+                  ))}
+                </div>
+              </div>
               {[
                 { l: 'Nom *', k: 'nom' }, { l: 'Prénom *', k: 'prenom' },
                 { l: 'Téléphone', k: 'telephone' }, { l: 'Email', k: 'email' },

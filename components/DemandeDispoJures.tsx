@@ -68,6 +68,7 @@ export default function DemandeDispoJures({
   const [modale, setModale] = useState(false);
   const [coches, setCoches] = useState<Set<string>>(new Set());
   const [horaires, setHoraires] = useState('');
+  const [datesJury, setDatesJury] = useState('');
   const [dateLimite, setDateLimite] = useState(dansSept());
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -110,7 +111,7 @@ export default function DemandeDispoJures({
     if (coches.size === 0) return;
     if (!confirm(`Envoyer la demande de disponibilité à ${coches.size} juré(s) depuis pedagogie@pamoi.re ?`)) return;
     setEnCours(true);
-    const r = await appelerApi({ action: 'envoyer', examenId: session.id, jureIds: Array.from(coches), dateLimite: dateLimite || null, horaires, formationLibelle });
+    const r = await appelerApi({ action: 'envoyer', examenId: session.id, jureIds: Array.from(coches), dateLimite: dateLimite || null, horaires, datesJury, formationLibelle });
     setEnCours(false);
     setModale(false);
     setMessage(resume(r, 'envoyé(s)'));
@@ -160,7 +161,7 @@ export default function DemandeDispoJures({
           📨 Disponibilités des jurés
           {actives.length > 0 && (
             <span style={{ fontWeight: 400, color: '#666', marginLeft: '8px' }}>
-              {actives.filter(d => d.statut === 'disponible').length} dispo · {actives.filter(d => d.statut === 'indisponible').length} indispo · {sansReponse.length} en attente
+              {actives.filter(d => d.statut === 'disponible').length} dispo · {actives.filter(d => d.statut === 'autre_date').length} autre date · {actives.filter(d => d.statut === 'indisponible').length} indispo · {sansReponse.length} en attente
             </span>
           )}
         </div>
@@ -190,9 +191,10 @@ export default function DemandeDispoJures({
                   {d.dateReponse && ` · réponse le ${isoVersFR(d.dateReponse)}`}
                   {d.nbRelances > 0 && ` · ${d.nbRelances} relance(s)`}
                 </span>
+                {d.statut === 'autre_date' && d.dateProposee && <span style={{ color: '#1d4ed8', fontWeight: 600 }}>📅 propose le {isoVersFR(d.dateProposee)}</span>}
                 {d.commentaire && <span style={{ color: '#555', fontStyle: 'italic' }}>« {d.commentaire} »</span>}
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: '6px' }}>
-                  {d.statut === 'disponible' && (dansJury(d.nom, d.prenom)
+                  {(d.statut === 'disponible' || d.statut === 'autre_date') && (dansJury(d.nom, d.prenom)
                     ? <span style={{ color: C.primary, fontWeight: 600 }}>✔ dans le jury</span>
                     : <button onClick={() => ajouterAuJury([d])} style={{ ...btnLight, padding: '2px 8px', fontSize: '10px' }}>➕ Au jury</button>)}
                   <button onClick={() => annuler(d)} title="Annuler la demande" style={{ background: 'none', border: 'none', color: '#e53e3e', cursor: 'pointer', fontSize: '11px' }}>✕</button>
@@ -211,6 +213,10 @@ export default function DemandeDispoJures({
               TP {formationLibelle} — {session.dateDebut} — {session.typeSession === 'ccp' ? 'session CCP : seuls les jurés habilités sur le TP sont proposés' : 'session titre'}
             </div>
 
+            <div style={{ marginBottom: '10px' }}>
+              <label style={{ fontSize: '10px', color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>Date(s) exacte(s) du jury — facultatif</label>
+              <input style={champ} value={datesJury} onChange={e => setDatesJury(e.target.value)} placeholder={`ex. mercredi 10/03/2027 — sinon la période du ${session.dateDebut} est indiquée`} />
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px', marginBottom: '14px' }}>
               <div>
                 <label style={{ fontSize: '10px', color: '#888', textTransform: 'uppercase', display: 'block', marginBottom: '2px' }}>Horaires</label>
@@ -269,7 +275,7 @@ export default function DemandeDispoJures({
             })}
 
             <div style={{ fontSize: '11px', color: '#666', backgroundColor: '#fafafa', borderRadius: '8px', padding: '8px 10px' }}>
-              Un e-mail individuel par juré, depuis pedagogie@pamoi.re : titre, épreuves, date(s), horaires, lieu, nombre de candidats et date limite. Aucun nom de candidat n’est transmis.
+              Un e-mail individuel par juré (« Bonjour Madame / Monsieur NOM »), depuis pedagogie@pamoi.re : titre, épreuves, date(s), horaires, lieu, nombre de candidats et date limite. Aucun nom de candidat n’est transmis.
             </div>
 
             <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '16px' }}>

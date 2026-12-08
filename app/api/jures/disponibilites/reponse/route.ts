@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     success: true,
     demande: {
-      prenom: d.prenom, nom: d.nom, statut: d.statut, commentaire: d.commentaire,
+      civilite: d.civilite, prenom: d.prenom, nom: d.nom, statut: d.statut, commentaire: d.commentaire, dateProposee: d.dateProposee,
       contexte: d.contexte, dateLimite: d.dateLimite, dateReponse: d.dateReponse,
     },
   });
@@ -38,9 +38,13 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { jeton, statut, commentaire } = await request.json();
-    if (statut !== 'disponible' && statut !== 'indisponible') {
+    const { jeton, statut, commentaire, dateProposee } = await request.json();
+    if (statut !== 'disponible' && statut !== 'indisponible' && statut !== 'autre_date') {
       return NextResponse.json({ success: false, error: 'Réponse invalide' }, { status: 400 });
+    }
+    const dateProp = statut === 'autre_date' && /^\d{4}-\d{2}-\d{2}$/.test(String(dateProposee || '')) ? String(dateProposee) : null;
+    if (statut === 'autre_date' && !dateProp) {
+      return NextResponse.json({ success: false, error: 'Merci d’indiquer la date à laquelle vous êtes disponible.' }, { status: 400 });
     }
     const d = await lire(String(jeton || ''));
     if (!d) return NextResponse.json({ success: false, error: 'Lien invalide' }, { status: 404 });
@@ -48,18 +52,20 @@ export async function POST(request: NextRequest) {
 
     const com = String(commentaire ?? '').trim().slice(0, 1000) || null;
     const { error } = await admin().from('demandes_dispo_jures')
-      .update({ statut, commentaire: com, dateReponse: new Date().toISOString() })
+      .update({ statut, commentaire: com, dateProposee: dateProp, dateReponse: new Date().toISOString() })
       .eq('id', d.id);
     if (error) return NextResponse.json({ success: false, error: error.message }, { status: 500 });
 
     // Notification à l'équipe pédagogique (sans bloquer la réponse du juré)
     try {
       const c = d.contexte ?? {};
+      const fr = (iso: string) => iso.split('-').reverse().join('/');
+      const libelle = statut === 'disponible' ? '✅ disponible' : statut === 'indisponible' ? '❌ indisponible' : `📅 disponible le ${fr(dateProp!)}`;
       await new Resend(process.env.RESEND_API_KEY).emails.send({
         from: 'EasyCFA <pedagogie@pamoi.re>',
         to: ['pedagogie@pamoi.re'],
-        subject: `[Jury] ${d.prenom} ${d.nom} : ${statut === 'disponible' ? '✅ disponible' : '❌ indisponible'} — TP ${c.formation ?? ''} ${c.dateDebut ?? ''}`,
-        text: `${d.prenom} ${d.nom} a répondu « ${statut} » pour la session TP ${c.formationLibelle ?? c.formation ?? ''} du ${c.dateDebut ?? ''}.${com ? `\n\nCommentaire : ${com}` : ''}\n\nSuivi dans EasyCFA > Examens > session > Jurés.`,
+        subject: `[Jury] ${d.prenom} ${d.nom} : ${libelle} — TP ${c.formation ?? ''} ${c.dateDebut ?? ''}`,
+        text: `${d.prenom} ${d.nom} a répondu : ${libelle} pour la session TP ${c.formationLibelle ?? c.formation ?? ''} du ${c.dateDebut ?? ''}.${com ? `\n\nCommentaire : ${com}` : ''}\n\nSuivi dans EasyCFA > Examens > session > Jurés.`,
       });
     } catch (e) { console.error('[dispo-jures] Notification équipe :', e); }
 

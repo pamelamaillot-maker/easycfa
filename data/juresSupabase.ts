@@ -28,6 +28,7 @@ async function getAuthHeaders(): Promise<HeadersInit | null> {
 
 export interface Jure {
   id: string;
+  civilite?: 'M.' | 'Mme' | null;
   nom: string;
   prenom: string;
   cle?: string;
@@ -48,7 +49,7 @@ export interface Jure {
 }
 
 const CHAMPS_VALIDES_JURE = new Set<string>([
-  'id', 'nom', 'prenom', 'cle', 'telephone', 'email', 'specialite',
+  'id', 'civilite', 'nom', 'prenom', 'cle', 'telephone', 'email', 'specialite',
   'formations', 'entreprise', 'habilitations', 'fonction', 'nbInterventions',
   'dernierExamen', 'actif', 'notes', 'archive',
   'dateCreation', 'dateModification',

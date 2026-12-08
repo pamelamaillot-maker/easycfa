@@ -10,18 +10,20 @@
 import { isoDepuisFR } from './dates';
 import type { Jure } from '../data/juresSupabase';
 
-export type StatutDispo = 'sollicite' | 'disponible' | 'indisponible' | 'annule';
+export type StatutDispo = 'sollicite' | 'disponible' | 'autre_date' | 'indisponible' | 'annule';
 
 export interface DemandeDispo {
   id: string;
   examenId: string;
   jureId: string;
+  civilite?: 'M.' | 'Mme' | null;
   nom: string;
   prenom: string;
   email: string;
   telephone?: string | null;
   statut: StatutDispo;
   commentaire?: string | null;
+  dateProposee?: string | null;   // ISO — réponse « disponible à une autre date »
   dateLimite?: string | null;
   dateEnvoi?: string | null;
   dateReponse?: string | null;
@@ -36,6 +38,7 @@ export interface ContexteDispo {
   ccp: { code: string; intitule: string }[];
   dateDebut: string;      // JJ/MM/AAAA
   dateFin: string;        // JJ/MM/AAAA
+  datesJury?: string;     // jour(s) exact(s) de passage devant le jury, si connu(s)
   lieu: string;
   horaires: string;
   nbCandidats: number;
@@ -54,6 +57,7 @@ export interface JureEligible {
 export const LIBELLES_STATUT: Record<StatutDispo, { texte: string; couleur: string; fond: string }> = {
   sollicite:    { texte: '⏳ En attente',   couleur: '#92400e', fond: '#fef6e4' },
   disponible:   { texte: '✅ Disponible',   couleur: '#166534', fond: '#e6f4f1' },
+  autre_date:   { texte: '📅 Autre date',   couleur: '#1d4ed8', fond: '#e8effd' },
   indisponible: { texte: '❌ Indisponible', couleur: '#b91c1c', fond: '#fde8e8' },
   annule:       { texte: 'Annulée',         couleur: '#666',    fond: '#f0f0f0' },
 };
@@ -105,6 +109,13 @@ export function juresEligibles(
     (a.categorie === b.categorie ? 0 : a.categorie === 'tp' ? -1 : 1)
     || aSiege(a.jure) - aSiege(b.jure)
     || a.jure.nom.localeCompare(b.jure.nom, 'fr'));
+}
+
+/** « Bonjour Monsieur HAMEL » / « Bonjour Madame PICARD » / « Bonjour Madame, Monsieur » */
+export function formuleAppel(civilite: string | null | undefined, nom: string): string {
+  if (civilite === 'M.') return `Monsieur ${nom}`;
+  if (civilite === 'Mme') return `Madame ${nom}`;
+  return 'Madame, Monsieur';
 }
 
 /** 'AAAA-MM-JJ' → 'JJ/MM/AAAA' */
