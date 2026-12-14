@@ -22,6 +22,7 @@ import dynamic from 'next/dynamic';
 const BoutonAmenagementEpreuves = dynamic(() => import('../../components/BoutonAmenagementEpreuves'), { ssr: false });
 const BoutonDossierControle = dynamic(() => import('../../components/PdfDossierControle'), { ssr: false });
 const BoutonDeclarationNonLien = dynamic(() => import('../../components/BoutonDeclarationNonLien'), { ssr: false });
+const BoutonAffichageResultats = dynamic(() => import('../../components/BoutonAffichageResultats'), { ssr: false });
 import type { DonneesDossierControle } from '../../components/PdfDossierControle';
 import { DELAI_DEMANDE_AMENAGEMENT_MOIS, libelleCourtReconnaissance } from '../../lib/handicap';
 import { ccpsDuTP, dateLimiteRepresentation, joursAvantLimite } from '../../lib/referentielsTP';
@@ -2059,6 +2060,14 @@ export default function Examens() {
                           )}
                         </div>
                       ))}
+
+                      {/* 📢 Affichage des réussites — règlement général des sessions, point 4.3 (1 mois, demande DEETS) */}
+                      <BoutonAffichageResultats
+                        session={sessionSel as any}
+                        numeroTP={cfg?.numero}
+                        responsable={(() => { const r = responsablesDb.find(x => x.id === sessionSel.responsableTitulaireId); return r ? `${r.prenom} ${r.nom}` : (sessionSel.responsableNom ? `${sessionSel.responsablePrenom} ${sessionSel.responsableNom}` : ''); })()}
+                        style={{ ...btnSecondary, fontSize: '11px', padding: '6px 12px' }}
+                      />
 
                       {/* 🗑️ Conservation — destruction 5 ans après réception des PV validés DEETS */}
                       {(() => {
