@@ -10,6 +10,13 @@
 import { isoDepuisFR } from './dates';
 import type { Jure } from '../data/juresSupabase';
 
+export interface EnvoiDispo {
+  date: string;                     // ISO
+  type: 'initial' | 'relance';
+  sujet: string;
+  html: string;                     // copie exacte du mail envoyé
+}
+
 export type StatutDispo = 'sollicite' | 'disponible' | 'autre_date' | 'indisponible' | 'annule';
 
 export interface DemandeDispo {
@@ -29,6 +36,7 @@ export interface DemandeDispo {
   dateReponse?: string | null;
   nbRelances: number;
   dateDerniereRelance?: string | null;
+  historiqueEnvois?: EnvoiDispo[];
 }
 
 export interface ContexteDispo {

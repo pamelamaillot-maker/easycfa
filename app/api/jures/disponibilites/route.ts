@@ -27,6 +27,11 @@ function admin() {
 
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
 
+/** Entrée d'historique : copie exacte du mail envoyé, consultable dans EasyCFA. */
+function entreeHistorique(type: 'initial' | 'relance', m: { sujet: string; html: string }) {
+  return { date: new Date().toISOString(), type, sujet: m.sujet, html: m.html };
+}
+
 function echapper(s: string): string {
   return (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -159,10 +164,12 @@ export async function POST(request: NextRequest) {
 
         const m = construireMail(formuleAppel(j.civilite, j.nom), contexte, dateLimite, `${origine}/dispo-jure/${dem.jeton}`, false);
         const { error: eMail } = await resend.emails.send({
-          from: EXPEDITEUR, to: [dem.email], replyTo: REPONDRE_A, subject: m.sujet, html: m.html, text: m.texte,
+          from: EXPEDITEUR, to: [dem.email], bcc: [REPONDRE_A], replyTo: REPONDRE_A, subject: m.sujet, html: m.html, text: m.texte,
         });
         if (eMail) { erreurs.push(`${nomComplet} : ${eMail.message}`); continue; }
-        await sb.from('demandes_dispo_jures').update({ dateEnvoi: new Date().toISOString() }).eq('id', dem.id);
+        await sb.from('demandes_dispo_jures')
+          .update({ dateEnvoi: new Date().toISOString(), historiqueEnvois: [...(Array.isArray(dem.historiqueEnvois) ? dem.historiqueEnvois : []), entreeHistorique('initial', m)] })
+          .eq('id', dem.id);
         envoyes.push(nomComplet);
         await pause(600);   // limite de débit Resend
       }
@@ -178,11 +185,14 @@ export async function POST(request: NextRequest) {
       for (const d of dems ?? []) {
         const m = construireMail(formuleAppel(d.civilite, d.nom), d.contexte as ContexteDispo, d.dateLimite, `${origine}/dispo-jure/${d.jeton}`, true);
         const { error } = await resend.emails.send({
-          from: EXPEDITEUR, to: [d.email], replyTo: REPONDRE_A, subject: m.sujet, html: m.html, text: m.texte,
+          from: EXPEDITEUR, to: [d.email], bcc: [REPONDRE_A], replyTo: REPONDRE_A, subject: m.sujet, html: m.html, text: m.texte,
         });
         if (error) { erreurs.push(`${d.prenom} ${d.nom} : ${error.message}`); continue; }
         await sb.from('demandes_dispo_jures')
-          .update({ nbRelances: (d.nbRelances ?? 0) + 1, dateDerniereRelance: new Date().toISOString() })
+          .update({
+            nbRelances: (d.nbRelances ?? 0) + 1, dateDerniereRelance: new Date().toISOString(),
+            historiqueEnvois: [...(Array.isArray(d.historiqueEnvois) ? d.historiqueEnvois : []), entreeHistorique('relance', m)],
+          })
           .eq('id', d.id);
         envoyes.push(`${d.prenom} ${d.nom}`);
         await pause(600);

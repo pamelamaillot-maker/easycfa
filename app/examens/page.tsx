@@ -1491,8 +1491,15 @@ export default function Examens() {
                         return (
                           <div style={{ backgroundColor: couleur.bg, border: `1.5px solid ${couleur.bord}`, borderRadius: '8px', padding: '10px 12px' }}>
                             <div style={{ fontSize: '12px', fontWeight: 800, color: couleur.txt, marginBottom: r.points.length ? '4px' : 0 }}>
-                              {rouge.length ? '🔴 Jury non conforme DEETS' : orange.length ? '🟠 Jury : points à compléter' : '✅ Jury conforme'} — session {sessionSel.typeSession === 'ccp' ? 'CCP : les 2 jurés doivent être habilités ' + sessionSel.formation : 'TP complet : au moins 1 juré habilité ' + sessionSel.formation}
+                              {rouge.length ? '🔴 Jury non conforme DEETS' : orange.length ? '🟠 Jury : points à compléter' : '✅ Jury conforme'}
                             </div>
+                            <div style={{ fontSize: '10px', color: '#666', marginBottom: '4px' }}>
+                              Règle — session {sessionSel.typeSession === 'ccp' ? 'CCP : les 2 jurés doivent être habilités ' + sessionSel.formation : 'TP complet : 2 jurés confirmés, dont au moins 1 habilité ' + sessionSel.formation}
+                            </div>
+                            {r.jures.filter(j => j.habiliteTP === 'valide').map(j => {
+                              const h = j.repertoire?.habilitations?.find(x => x.titre === sessionSel.formation);
+                              return <div key={j.jureId} style={{ fontSize: '11px', color: '#006B68', marginTop: '2px' }}>✅ {j.nomComplet} habilité(e) {sessionSel.formation}{h?.dateFin ? ` jusqu'au ${String(h.dateFin).slice(0, 10).split('-').reverse().join('/')}` : ''}</div>;
+                            })}
                             {[...rouge, ...orange].map((p, i) => (
                               <div key={i} style={{ fontSize: '11px', color: p.niveau === 'rouge' ? '#c53030' : '#92400e', marginTop: '2px' }}>{p.niveau === 'rouge' ? '🔴' : '🟠'} {p.texte}</div>
                             ))}

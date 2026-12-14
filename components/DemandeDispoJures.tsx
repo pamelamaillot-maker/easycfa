@@ -11,6 +11,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { cleJure, type Jure as JureDb } from '../data/juresSupabase';
 import { juresEligibles, isoVersFR, LIBELLES_STATUT, type DemandeDispo } from '../lib/dispoJures';
+
+function dateHeureFR(iso: string): string {
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? iso : d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Indian/Reunion' });
+}
 import type { JureSession } from './SelecteurJure';
 
 const C = { primary: '#006B68', or: '#C8A23A', fond: '#EAF4F3' };
@@ -72,6 +77,7 @@ export default function DemandeDispoJures({
   const [dateLimite, setDateLimite] = useState(dansSept());
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [mailVu, setMailVu] = useState<{ demande: DemandeDispo; index: number } | null>(null);
 
   const recharger = useCallback(async () => { setDemandes(await chargerDemandes(session.id)); }, [session.id]);
   useEffect(() => {
@@ -197,6 +203,9 @@ export default function DemandeDispoJures({
                   {(d.statut === 'disponible' || d.statut === 'autre_date') && (dansJury(d.nom, d.prenom)
                     ? <span style={{ color: C.primary, fontWeight: 600 }}>✔ dans le jury</span>
                     : <button onClick={() => ajouterAuJury([d])} style={{ ...btnLight, padding: '2px 8px', fontSize: '10px' }}>➕ Au jury</button>)}
+                  {(d.historiqueEnvois?.length ?? 0) > 0 && (
+                    <button onClick={() => setMailVu({ demande: d, index: d.historiqueEnvois!.length - 1 })} title="Voir le mail envoyé" style={{ ...btnLight, padding: '2px 8px', fontSize: '10px' }}>👁 Mail{d.historiqueEnvois!.length > 1 ? ` (${d.historiqueEnvois!.length})` : ''}</button>
+                  )}
                   <button onClick={() => annuler(d)} title="Annuler la demande" style={{ background: 'none', border: 'none', color: '#e53e3e', cursor: 'pointer', fontSize: '11px' }}>✕</button>
                 </span>
               </div>
@@ -204,6 +213,42 @@ export default function DemandeDispoJures({
           })}
         </div>
       )}
+
+      {mailVu && (() => {
+        const envois = mailVu.demande.historiqueEnvois ?? [];
+        const e = envois[mailVu.index];
+        return (
+          <div onClick={() => setMailVu(null)} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
+            <div onClick={ev => ev.stopPropagation()} style={{ backgroundColor: 'white', borderRadius: '12px', padding: '20px', width: '700px', maxHeight: '90vh', display: 'flex', flexDirection: 'column', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                <h2 style={{ fontSize: '15px', fontWeight: 700, color: C.primary, margin: 0 }}>👁 Mail envoyé à {mailVu.demande.prenom} {mailVu.demande.nom}</h2>
+                <button onClick={() => setMailVu(null)} style={{ background: 'none', border: 'none', fontSize: '16px', cursor: 'pointer', color: '#888' }}>✕</button>
+              </div>
+              {envois.length > 1 && (
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                  {envois.map((x, i) => (
+                    <button key={i} onClick={() => setMailVu({ demande: mailVu.demande, index: i })}
+                      style={{ ...(i === mailVu.index ? btn : btnLight), padding: '3px 8px', fontSize: '10px' }}>
+                      {x.type === 'relance' ? '🔁 Relance' : '📨 Envoi'} du {dateHeureFR(x.date)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {e && (
+                <>
+                  <div style={{ fontSize: '11px', color: '#555', backgroundColor: '#fafafa', borderRadius: '8px', padding: '8px 10px', marginBottom: '8px', lineHeight: 1.6 }}>
+                    <b>De :</b> PAM OI Formation &lt;pedagogie@pamoi.re&gt;<br />
+                    <b>À :</b> {mailVu.demande.email} — <b>Cci :</b> pedagogie@pamoi.re<br />
+                    <b>Envoyé le :</b> {dateHeureFR(e.date)} {e.type === 'relance' ? '(relance)' : ''}<br />
+                    <b>Objet :</b> {e.sujet}
+                  </div>
+                  <iframe title="Mail envoyé" srcDoc={e.html} sandbox="" style={{ flex: 1, minHeight: '420px', border: '1px solid #eee', borderRadius: '8px' }} />
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {modale && (
         <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
