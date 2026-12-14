@@ -75,6 +75,7 @@ import { controlerJury } from '../../lib/controleJury';
 import { calculerChecklist, tauxChecklist, LIBELLE_PHASE, type Phase } from '../../lib/checklistExamen';
 import type { SessionRegistre } from '../../lib/registreExamens';
 import { estConcerne, alertesSuiteParcours } from '../../lib/suiteParcours';
+import { estAnnulee, libelleAnnulation, LIBELLES_ANNULATION } from '../../lib/annulationSession';
 import { supabase } from '../../lib/supabaseClient';
 
 const inputStyle: React.CSSProperties = { border: '1.5px solid #e0e0e0', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', width: '100%', boxSizing: 'border-box', backgroundColor: 'white' };
@@ -208,6 +209,11 @@ type SessionExamen = {
   responsableSuppleantId?: string | null;
   surveillantId?: string | null;
   responsablesSaisisCeres?: boolean;
+  // Session annulée / non validée par la DEETS : hors résultats
+  annulee?: boolean;
+  typeAnnulation?: string | null;
+  motifAnnulation?: string | null;
+  dateAnnulation?: string | null;
   dateCreationCERES: string;
   numeroCERES: string;
   statut: 'Planifiée' | 'En cours' | 'Terminée' | 'Clôturée';
@@ -332,6 +338,8 @@ export default function Examens() {
   const [filtreTP, setFiltreTP] = useState('');
   const [filtreAnnee, setFiltreAnnee] = useState('');
   const [filtreType, setFiltreType] = useState('');
+  // '' = toutes, 'valides' = hors annulées, 'annulees' = annulées / non validées
+  const [filtreAnnulation, setFiltreAnnulation] = useState('');
   const [recherche, setRecherche] = useState('');
   const [selecteurJure, setSelecteurJure] = useState(false);
   const [form, setForm] = useState<Partial<SessionExamen>>({
@@ -502,7 +510,7 @@ export default function Examens() {
   const LIBELLES_CHAMPS: Record<string, string> = {
     statut: 'Statut', numeroCERES: 'N° CERES', dateCreationCERES: 'Date création CERES',
     responsableTitulaireId: 'Responsable de session', responsableSuppleantId: 'Suppléant', surveillantId: 'Surveillant',
-    responsablesSaisisCeres: 'Responsables saisis dans CERES', dateCmdDTE: 'Commande DTE', dateReceptionDTE: 'Réception DTE',
+    responsablesSaisisCeres: 'Responsables saisis dans CERES', annulee: 'Session annulée / non validée', typeAnnulation: 'Type d\'annulation', motifAnnulation: 'Motif d\'annulation', dateAnnulation: 'Date d\'annulation', dateCmdDTE: 'Commande DTE', dateReceptionDTE: 'Réception DTE',
     dateCmdJury: 'Commande jurés', dateEnvoiConvocations: 'Envoi convocations', jures: 'Jurés', candidats: 'Candidats',
     checklist: 'Checklist', pvSigne: 'PV signé', pvEnvoiDemarche: 'Envoi PV (démarches)', pvCourrierReco: 'Envoi PV (recommandé)',
     pvReceptionDeets: 'Réception PV DEETS', dateResultatsCERES: 'Résultats CERES', dateDebut: 'Date début', dateFin: 'Date fin', lieu: 'Lieu',
@@ -664,7 +672,7 @@ export default function Examens() {
   }
 
   function actionsUrgentes(s: SessionExamen): string[] {
-    if (s.archive) return [];
+    if (s.archive || estAnnulee(s)) return [];
     // Suites de parcours (DEETS) : candidats sans titre, document signé attendu dans le mois
     const suites = alertesSuiteParcours(s as any);
     if (s.statut === 'Clôturée') return suites;
@@ -901,7 +909,7 @@ export default function Examens() {
       {/* ── TAUX DE RÉUSSITE ── */}
       {onglet === 'taux' && (
         <TauxReussite
-          sessions={sessions}
+          sessions={sessions.filter(s => !estAnnulee(s))}
           filtreTP={filtreTP}
           filtreAnnee={filtreAnnee}
           formations={FORMATIONS_EXAMEN}
@@ -988,6 +996,11 @@ export default function Examens() {
                   <option value="titre">🎓 TP complet</option>
                   <option value="ccp">🎯 CCP</option>
                 </select>
+                <select style={{ ...inputStyle, fontSize: '11px', padding: '5px 7px', width: 'auto', flex: '1 1 110px' }} value={filtreAnnulation} onChange={e => setFiltreAnnulation(e.target.value)}>
+                  <option value="">Toutes sessions</option>
+                  <option value="valides">✅ Comptant dans les résultats</option>
+                  <option value="annulees">🚫 Annulées / non validées ({sessions.filter(x => estAnnulee(x)).length})</option>
+                </select>
               </div>
               <input style={{ ...inputStyle, fontSize: '11px', padding: '5px 7px', marginBottom: '8px' }} value={recherche} placeholder="🔍 CERES, candidat..." onChange={e => setRecherche(e.target.value)} />
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -995,8 +1008,8 @@ export default function Examens() {
                   {sessions.filter(s => !s.archive && s.statut !== 'Clôturée').length} active(s) · {sessions.filter(s => s.archive || s.statut === 'Clôturée').length} archivée(s)
                 </span>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                  {(filtreTP || filtreAnnee || filtreType || recherche) && (
-                    <button onClick={() => { setFiltreTP(''); setFiltreAnnee(''); setFiltreType(''); setRecherche(''); }} style={{ backgroundColor: '#fde8e8', color: '#e53e3e', border: 'none', borderRadius: '6px', padding: '3px 8px', fontSize: '10px', fontWeight: '600', cursor: 'pointer' }}>✕ Filtres</button>
+                  {(filtreTP || filtreAnnee || filtreType || filtreAnnulation || recherche) && (
+                    <button onClick={() => { setFiltreTP(''); setFiltreAnnee(''); setFiltreType(''); setFiltreAnnulation(''); setRecherche(''); }} style={{ backgroundColor: '#fde8e8', color: '#e53e3e', border: 'none', borderRadius: '6px', padding: '3px 8px', fontSize: '10px', fontWeight: '600', cursor: 'pointer' }}>✕ Filtres</button>
                   )}
                   <label style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11px', color: '#006B68', fontWeight: '600', cursor: 'pointer' }}>
                     <input type="checkbox" checked={afficherArchives} onChange={e => setAfficherArchives(e.target.checked)} />
@@ -1015,9 +1028,11 @@ export default function Examens() {
                   // Une recherche par nom ou CERES doit trouver aussi dans les archives :
                   // masquer un résultat explicitement demandé serait déroutant.
                   // Une session clôturée part automatiquement dans les archives
-                  if (!afficherArchives && (s.archive || s.statut === 'Clôturée') && !recherche.trim()) return false;
+                  if (!afficherArchives && filtreAnnulation !== 'annulees' && (s.archive || s.statut === 'Clôturée') && !recherche.trim()) return false;
                   if (filtreTP && s.formation !== filtreTP) return false;
                   if (filtreType && (s.typeSession ?? 'titre') !== filtreType) return false;
+                  if (filtreAnnulation === 'valides' && estAnnulee(s)) return false;
+                  if (filtreAnnulation === 'annulees' && !estAnnulee(s)) return false;
                   if (filtreAnnee) {
                     let a = (s.dateDebut ?? '').split('/')[2] ?? '';
                     if (a.length === 2) a = '20' + a;
@@ -1052,6 +1067,11 @@ export default function Examens() {
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '12px', fontWeight: '700', color: cfg2?.couleur ?? '#006B68' }}>{cfg2?.label}</span>
+                            {estAnnulee(s) && (
+                              <span title={libelleAnnulation(s)} style={{ backgroundColor: '#fde8e8', color: '#c53030', padding: '1px 7px', borderRadius: '10px', fontSize: '10px', fontWeight: '700', border: '1px solid #c53030' }}>
+                                🚫 {s.typeAnnulation === 'non_validee_deets' ? 'Non validée' : 'Annulée'}
+                              </span>
+                            )}
                             {s.typeSession === 'ccp' ? (
                               <span style={{ backgroundColor: '#fef6e4', color: '#C8A23A', padding: '1px 7px', borderRadius: '10px', fontSize: '10px', fontWeight: '700', border: '1px solid #C8A23A' }}>
                                 🎯 CCP {(s.ccpVises ?? []).join(', ')}{s.avecEntretienFinal ? ' + EF' : ''}
@@ -1169,6 +1189,16 @@ export default function Examens() {
                   </div>
                 </div>
 
+                {/* 🚫 Session annulée / non validée par la DEETS — hors résultats */}
+                {estAnnulee(sessionSel) && (
+                  <div style={{ backgroundColor: '#fde8e8', border: '1.5px solid #c53030', borderRadius: '8px', padding: '10px 12px', marginTop: '10px', fontSize: '12px', color: '#c53030', fontWeight: 700 }}>
+                    🚫 {libelleAnnulation(sessionSel)}{sessionSel.dateAnnulation ? ` (le ${sessionSel.dateAnnulation})` : ''}
+                    <div style={{ fontSize: '11px', fontWeight: 400, color: '#7f1d1d', marginTop: '2px' }}>
+                      Session conservée pour la traçabilité, mais exclue du registre des résultats, des taux de réussite, de l&apos;affichage des réussites et des suites de parcours.
+                    </div>
+                  </div>
+                )}
+
                 {/* ⛔ Démarrage bloqué tant qu'un point réglementaire manque */}
                 {sessionSel.statut === 'Planifiée' && (() => {
                   const b = bloquantsDemarrage(sessionSel);
@@ -1224,6 +1254,40 @@ export default function Examens() {
                   {/* ── INFOS ── */}
                   {ongletFiche === 'infos' && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {/* 🚫 Annulation / non-validation de la session */}
+                      <div style={{ backgroundColor: estAnnulee(sessionSel) ? '#fde8e8' : '#fafafa', borderRadius: '8px', padding: '10px 12px', border: `1px solid ${estAnnulee(sessionSel) ? '#c53030' : '#e0e0e0'}` }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, color: estAnnulee(sessionSel) ? '#c53030' : '#555', cursor: 'pointer' }}>
+                          <input type="checkbox" checked={estAnnulee(sessionSel)} onChange={e => {
+                            if (e.target.checked) {
+                              if (!confirm('Marquer cette session comme annulée / non validée ?\n\nElle ne comptera plus dans les résultats, le registre, les taux de réussite ni les suites de parcours.')) return;
+                              majPlusieurs({ annulee: true, typeAnnulation: sessionSel.typeAnnulation || 'annulee_deets' });
+                            } else {
+                              if (!confirm('Rétablir cette session dans les résultats ?')) return;
+                              majPlusieurs({ annulee: false });
+                            }
+                          }} />
+                          🚫 Session annulée ou non validée par la DEETS (ne compte pas dans les résultats)
+                        </label>
+                        {estAnnulee(sessionSel) && (
+                          <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr 130px', gap: '8px', marginTop: '8px' }}>
+                            <div>
+                              <label style={{ fontSize: '10px', color: '#888', display: 'block', marginBottom: '2px', textTransform: 'uppercase' }}>Type</label>
+                              <select style={inputStyle} value={sessionSel.typeAnnulation ?? 'annulee_deets'} onChange={e => maj('typeAnnulation', e.target.value)}>
+                                {Object.entries(LIBELLES_ANNULATION).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                              </select>
+                            </div>
+                            <div>
+                              <label style={{ fontSize: '10px', color: '#888', display: 'block', marginBottom: '2px', textTransform: 'uppercase' }}>Motif</label>
+                              <input style={inputStyle} value={sessionSel.motifAnnulation ?? ''} placeholder="ex. juré non habilité sur le titre" onChange={e => maj('motifAnnulation', e.target.value)} />
+                            </div>
+                            <div>
+                              <label style={{ fontSize: '10px', color: '#888', display: 'block', marginBottom: '2px', textTransform: 'uppercase' }}>Date</label>
+                              <input style={inputStyle} value={sessionSel.dateAnnulation ?? ''} placeholder="JJ/MM/AAAA" onChange={e => maj('dateAnnulation', e.target.value)} />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                         {[
                           { label: 'Date début examen', champ: 'dateDebut', ph: 'JJ/MM/AAAA' },
@@ -2121,12 +2185,16 @@ export default function Examens() {
                       ))}
 
                       {/* 📢 Affichage des réussites — règlement général des sessions, point 4.3 (1 mois, demande DEETS) */}
-                      <BoutonAffichageResultats
+                      {estAnnulee(sessionSel) ? (
+                        <div style={{ backgroundColor: '#fafafa', borderRadius: '8px', padding: '10px 12px', border: '1px solid #e0e0e0', fontSize: '11px', color: '#888' }}>
+                          📢 Pas d&apos;affichage des réussites : session {libelleAnnulation(sessionSel).toLowerCase()}.
+                        </div>
+                      ) : <BoutonAffichageResultats
                         session={sessionSel as any}
                         numeroTP={cfg?.numero}
                         responsable={(() => { const r = responsablesDb.find(x => x.id === sessionSel.responsableTitulaireId); return r ? `${r.prenom} ${r.nom}` : (sessionSel.responsableNom ? `${sessionSel.responsablePrenom} ${sessionSel.responsableNom}` : ''); })()}
                         style={{ ...btnSecondary, fontSize: '11px', padding: '6px 12px' }}
-                      />
+                      />}
 
                       {/* 🗑️ Conservation — destruction 5 ans après réception des PV validés DEETS */}
                       {(() => {

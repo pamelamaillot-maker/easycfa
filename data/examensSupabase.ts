@@ -106,6 +106,10 @@ export type Examen = {
   responsableSuppleantId?: string | null;
   surveillantId?: string | null;
   responsablesSaisisCeres?: boolean;
+  annulee?: boolean;
+  typeAnnulation?: string | null;
+  motifAnnulation?: string | null;
+  dateAnnulation?: string | null;
   checklist?: Record<string, any>;     // checklist réglementaire (points manuels + photo ouverture des plis)
 
   // CERES

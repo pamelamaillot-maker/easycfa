@@ -85,7 +85,7 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
 
         <View style={S.synthese}>
           {[
-            { v: t.sessions, l: 'sessions' }, { v: t.inscrits, l: 'candidats inscrits' }, { v: t.presents, l: 'présents' },
+            { v: t.sessions, l: t.annulees ? `sessions (+ ${t.annulees} annulée${t.annulees > 1 ? 's' : ''})` : 'sessions' }, { v: t.inscrits, l: 'candidats inscrits' }, { v: t.presents, l: 'présents' },
             { v: t.titres, l: 'titres obtenus' }, { v: t.partielles, l: 'réussites partielles' }, { v: t.echecs, l: 'échecs' },
             { v: pc(t.taux), l: 'taux de réussite' },
           ].map((x, i) => (
@@ -116,7 +116,7 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
         {lignes.length === 0 ? (
           <Text style={{ padding: 12, textAlign: 'center', color: '#777' }}>Aucune session d&apos;examen en {annee}.</Text>
         ) : lignes.map((l, i) => (
-          <View key={l.id} style={[S.tr, i % 2 ? S.trAlt : {}]} wrap={false}>
+          <View key={l.id} style={[S.tr, i % 2 ? S.trAlt : {}, l.annulee ? { backgroundColor: '#fdf2f2' } : {}]} wrap={false}>
             <View style={[S.td, { width: W.session }]}>
               <Text style={S.b}>{l.formation} — {l.formationLibelle}</Text>
               <Text style={S.gris}>{l.numeroTP}{l.numeroTP ? ' · ' : ''}{l.typeSession}</Text>
@@ -130,7 +130,7 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
               {l.dateFin && l.dateFin !== l.dateDebut ? <Text>→ {l.dateFin}</Text> : null}
             </View>
             <View style={[S.td, { width: W.statut }]}>
-              <Text>{l.statut}</Text>
+              {l.annulee ? <Text style={[S.rouge, S.b]}>{l.libelleAnnulation.split(' — ')[0]}</Text> : <Text>{l.statut}</Text>}
               {l.archive ? <Text style={S.gris}>archivée</Text> : null}
             </View>
             <View style={[S.td, { width: W.resp }]}>
@@ -143,6 +143,9 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
             <View style={[S.td, { width: W.jury }]}>
               {l.jures.length ? l.jures.map((j, k) => <Text key={k}>{j}</Text>) : <Text style={S.rouge}>—</Text>}
             </View>
+            {l.annulee ? (
+              <Text style={[S.td, S.rouge, { width: '25%', textAlign: 'center' }]}>Hors résultats{l.libelleAnnulation.includes(' — ') ? `\n${l.libelleAnnulation.split(' — ').slice(1).join(' — ')}` : ''}</Text>
+            ) : (<>
             <Text style={[S.td, S.num, { width: W.insc }]}>{l.inscrits}</Text>
             <Text style={[S.td, S.num, { width: W.pres }]}>{l.presents}</Text>
             <Text style={[S.td, S.num, S.b, { width: W.titre }]}>{l.titres}</Text>
@@ -150,6 +153,7 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
             <Text style={[S.td, S.num, { width: W.echec }]}>{l.echecs}</Text>
             <Text style={[S.td, S.num, { width: W.abs }]}>{l.absents}{l.nonRenseignes ? `\n(${l.nonRenseignes} n.s.)` : ''}</Text>
             <Text style={[S.td, S.num, S.b, { width: W.taux }]}>{pc(l.taux)}</Text>
+            </>)}
             <View style={[S.td, { width: W.pv, borderRightWidth: 0 }]}>
               <Text>Envoi : {l.envoiPV || '—'}</Text>
               <Text>PV validé reçu : {l.receptionPV || '—'}</Text>
@@ -162,7 +166,7 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
 
         {lignes.length > 0 && (
           <View style={S.totaux} wrap={false}>
-            <Text style={[S.td, S.b, { width: '57%' }]}>Total {annee} — {t.sessions} session(s)</Text>
+            <Text style={[S.td, S.b, { width: '57%' }]}>Total {annee} — {t.sessions} session(s) comptée(s){t.annulees ? ` (${t.annulees} annulée(s) / non validée(s) exclue(s))` : ''}</Text>
             <Text style={[S.td, S.num, S.b, { width: W.insc }]}>{t.inscrits}</Text>
             <Text style={[S.td, S.num, S.b, { width: W.pres }]}>{t.presents}</Text>
             <Text style={[S.td, S.num, S.b, { width: W.titre }]}>{t.titres}</Text>
@@ -179,7 +183,8 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
           l&apos;entretien final satisfaisant. Session CCP : seuls les CCP visés par la session sont pris en compte. Taux de réussite =
           (titres obtenus + réussites partielles) / candidats présents ; les absents en sont exclus ; n.s. = résultat non saisi.
           Jury : jurés confirmés (ou prévus, mention « non confirmé »). Affichage des réussites pendant 1 mois à compter de la
-          réception du PV validé ; dossiers d&apos;examen détruits 5 ans après cette réception.
+          réception du PV validé ; dossiers d&apos;examen détruits 5 ans après cette réception. Sessions annulées ou non validées par la DEETS :
+          listées pour la traçabilité, exclues des résultats et des totaux.
         </Text>
 
         <View style={S.footer} fixed>

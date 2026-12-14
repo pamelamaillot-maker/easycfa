@@ -14,6 +14,7 @@
 import { ccpsDuTP } from './referentielsTP';
 import { deduireDecisionJury, type EtatCcp } from './tauxReussite';
 import { echeanceDestruction } from './conservationExamens';
+import { estAnnulee, libelleAnnulation } from './annulationSession';
 
 export type ResultatCandidat = 'titre' | 'partielle' | 'echec' | 'absent' | 'non_renseigne';
 
@@ -31,6 +32,8 @@ export interface LigneRegistre {
   lieu: string;
   statut: string;
   archive: boolean;
+  annulee: boolean;               // annulée / non validée : hors totaux
+  libelleAnnulation: string;
   responsable: string;
   suppleant: string;
   surveillant: string;
@@ -53,7 +56,8 @@ export interface LigneRegistre {
 }
 
 export interface TotauxRegistre {
-  sessions: number;
+  sessions: number;               // sessions comptant dans les résultats
+  annulees: number;
   inscrits: number;
   presents: number;
   titres: number;
@@ -98,6 +102,10 @@ export interface SessionRegistre {
   pvCourrierReco?: string;
   pvReceptionDeets?: string;
   dateDestructionDossier?: string | null;
+  annulee?: boolean;
+  typeAnnulation?: string | null;
+  motifAnnulation?: string | null;
+  dateAnnulation?: string | null;
 }
 
 export function anneeSession(dateFr?: string): string {
@@ -192,6 +200,8 @@ export function construireRegistre(
         lieu: s.lieu ?? '',
         statut: s.statut ?? '',
         archive: !!s.archive,
+        annulee: estAnnulee(s),
+        libelleAnnulation: estAnnulee(s) ? libelleAnnulation(s) + (s.dateAnnulation ? ` (${s.dateAnnulation})` : '') : '',
         responsable: nom(s.responsableTitulaireId) || (s.responsableNom ? `${s.responsablePrenom ?? ''} ${s.responsableNom}`.trim() : ''),
         suppleant: nom(s.responsableSuppleantId),
         surveillant: nom(s.surveillantId),
@@ -200,7 +210,7 @@ export function construireRegistre(
           ? confirmes.map(j => `${j.prenom ?? ''} ${j.nom ?? ''}`.trim())
           : jures.map(j => `${j.prenom ?? ''} ${j.nom ?? ''}`.trim() + ' (non confirmé)'),
         inscrits: cands.length, presents, titres, partielles, echecs, absents, nonRenseignes,
-        taux: presents > 0 ? Math.round(((titres + partielles) / presents) * 1000) / 10 : null,
+        taux: !estAnnulee(s) && presents > 0 ? Math.round(((titres + partielles) / presents) * 1000) / 10 : null,
         envoiPV: fr(s.pvEnvoiDemarche || s.pvCourrierReco),
         receptionPV,
         affichageDu: receptionPV,
@@ -211,12 +221,14 @@ export function construireRegistre(
     });
 }
 
-export function totaux(lignes: LigneRegistre[]): TotauxRegistre {
+export function totaux(toutes: LigneRegistre[]): TotauxRegistre {
+  const lignes = toutes.filter(l => !l.annulee);
   const t = lignes.reduce((a, l) => ({
-    sessions: a.sessions + 1, inscrits: a.inscrits + l.inscrits, presents: a.presents + l.presents,
+    sessions: a.sessions + 1, annulees: 0, inscrits: a.inscrits + l.inscrits, presents: a.presents + l.presents,
     titres: a.titres + l.titres, partielles: a.partielles + l.partielles, echecs: a.echecs + l.echecs,
     absents: a.absents + l.absents, nonRenseignes: a.nonRenseignes + l.nonRenseignes, taux: null as number | null,
-  }), { sessions: 0, inscrits: 0, presents: 0, titres: 0, partielles: 0, echecs: 0, absents: 0, nonRenseignes: 0, taux: null as number | null });
+  }), { sessions: 0, annulees: 0, inscrits: 0, presents: 0, titres: 0, partielles: 0, echecs: 0, absents: 0, nonRenseignes: 0, taux: null as number | null });
+  t.annulees = toutes.length - lignes.length;
   t.taux = t.presents > 0 ? Math.round(((t.titres + t.partielles) / t.presents) * 1000) / 10 : null;
   return t;
 }

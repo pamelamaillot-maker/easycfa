@@ -7,6 +7,7 @@
 
 import { ccpsDuTP } from './referentielsTP';
 import { resultatCandidat, type SessionRegistre, type CandidatRegistre } from './registreExamens';
+import { estAnnulee } from './annulationSession';
 
 export interface SuiteParcours {
   dateEntretien?: string;          // ISO
@@ -41,6 +42,7 @@ type SessionSP = SessionRegistre & { dateResultatsCERES?: string; candidats?: Ca
 
 /** Le candidat est concerné s'il n'a pas obtenu le titre (résultat saisi). */
 export function estConcerne(session: SessionSP, cand: CandidatSP): boolean {
+  if (estAnnulee(session)) return false;   // session annulée / non validée : pas de résultat
   const r = resultatCandidat(session, cand);
   return r === 'partielle' || r === 'echec' || r === 'absent';
 }

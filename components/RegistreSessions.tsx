@@ -79,7 +79,7 @@ export default function RegistreSessions({
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '8px', marginBottom: '12px' }}>
           {[
-            { v: t.sessions, l: 'sessions' }, { v: t.inscrits, l: 'inscrits' }, { v: t.presents, l: 'présents' },
+            { v: t.sessions, l: t.annulees ? `sessions (+ ${t.annulees} annulée${t.annulees > 1 ? 's' : ''})` : 'sessions' }, { v: t.inscrits, l: 'inscrits' }, { v: t.presents, l: 'présents' },
             { v: t.titres, l: 'titres obtenus' }, { v: t.partielles, l: 'réussites partielles' }, { v: t.echecs, l: 'échecs' },
             { v: pc(t.taux), l: 'taux de réussite', c: couleurTaux(t.taux) },
           ].map((x, i) => (
@@ -108,7 +108,7 @@ export default function RegistreSessions({
               )}
               {lignes.map((l, i) => (
                 <tr key={l.id} onClick={() => onOuvrirSession?.(l.id)} title="Ouvrir la session"
-                  style={{ backgroundColor: i % 2 ? '#fafafa' : 'white', cursor: onOuvrirSession ? 'pointer' : 'default' }}>
+                  style={{ backgroundColor: l.annulee ? '#fdf2f2' : i % 2 ? '#fafafa' : 'white', opacity: l.annulee ? 0.75 : 1, cursor: onOuvrirSession ? 'pointer' : 'default' }}>
                   <td style={td}>
                     <div style={{ fontWeight: 700, color: VERT }}>{l.formation} — {l.formationLibelle}</div>
                     <div style={{ fontSize: '10px', color: '#888' }}>{l.numeroTP} · {l.typeSession}</div>
@@ -118,7 +118,7 @@ export default function RegistreSessions({
                     {l.dateCreationCeres && <div style={{ fontSize: '10px', color: '#888' }}>créée le {l.dateCreationCeres}</div>}
                   </td>
                   <td style={{ ...td, whiteSpace: 'nowrap' }}>{l.dateDebut}{l.dateFin && l.dateFin !== l.dateDebut ? <div>→ {l.dateFin}</div> : null}</td>
-                  <td style={td}>{l.statut}{l.archive && <div style={{ fontSize: '10px', color: '#888' }}>archivée</div>}</td>
+                  <td style={td}>{l.annulee ? <span style={{ color: '#c53030', fontWeight: 700 }} title={l.libelleAnnulation}>🚫 {l.libelleAnnulation.split(' — ')[0]}</span> : l.statut}{l.annulee && l.libelleAnnulation.includes(' — ') && <div style={{ fontSize: '10px', color: '#7f1d1d' }}>{l.libelleAnnulation.split(' — ').slice(1).join(' — ')}</div>}{l.archive && <div style={{ fontSize: '10px', color: '#888' }}>archivée</div>}</td>
                   <td style={{ ...td, fontSize: '10px' }}>
                     {l.responsable ? <div>R : {l.responsable}</div> : <div style={{ color: '#c53030' }}>Responsable non désigné</div>}
                     {l.suppleant && <div>S : {l.suppleant}</div>}
@@ -126,11 +126,12 @@ export default function RegistreSessions({
                     {l.responsable && !l.saisisCeres && <div style={{ color: '#c53030' }}>non déclaré CERES</div>}
                   </td>
                   <td style={{ ...td, fontSize: '10px' }}>{l.jures.length ? l.jures.map((j, k) => <div key={k}>{j}</div>) : <span style={{ color: '#c53030' }}>—</span>}</td>
+                  {l.annulee ? <td colSpan={7} style={{ ...td, textAlign: 'center', color: '#c53030', fontStyle: 'italic' }}>Hors résultats</td> : <>
                   <td style={num}>{l.inscrits}</td><td style={num}>{l.presents}</td>
                   <td style={{ ...num, fontWeight: 700 }}>{l.titres}</td><td style={num}>{l.partielles}</td>
                   <td style={num}>{l.echecs}</td>
                   <td style={num}>{l.absents}{l.nonRenseignes ? <div style={{ fontSize: '9px', color: '#c2410c' }}>{l.nonRenseignes} non saisi(s)</div> : null}</td>
-                  <td style={{ ...num, fontWeight: 800, color: couleurTaux(l.taux) }}>{pc(l.taux)}</td>
+                  <td style={{ ...num, fontWeight: 800, color: couleurTaux(l.taux) }}>{pc(l.taux)}</td></>}
                   <td style={{ ...td, fontSize: '10px', whiteSpace: 'nowrap' }}>
                     <div>Envoi : {l.envoiPV || '—'}</div>
                     <div>PV validé reçu : {l.receptionPV || '—'}</div>
@@ -144,7 +145,7 @@ export default function RegistreSessions({
           </table>
         </div>
         <div style={{ fontSize: '10px', color: '#888', marginTop: '8px' }}>
-          Taux de réussite = (titres obtenus + réussites partielles) / présents. Session CCP : seuls les CCP visés comptent. Cliquez sur une ligne pour ouvrir la session.
+          Taux de réussite = (titres obtenus + réussites partielles) / présents. Session CCP : seuls les CCP visés comptent. Sessions annulées ou non validées par la DEETS : listées pour la traçabilité, hors résultats et hors totaux. Cliquez sur une ligne pour ouvrir la session.
         </div>
       </div>
     </div>
