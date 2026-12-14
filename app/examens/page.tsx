@@ -24,6 +24,7 @@ const BoutonDossierControle = dynamic(() => import('../../components/PdfDossierC
 const BoutonDeclarationNonLien = dynamic(() => import('../../components/BoutonDeclarationNonLien'), { ssr: false });
 const BoutonAffichageResultats = dynamic(() => import('../../components/BoutonAffichageResultats'), { ssr: false });
 const RegistreSessions = dynamic(() => import('../../components/RegistreSessions'), { ssr: false });
+const BoutonDestructionDTE = dynamic(() => import('../../components/BoutonDestructionDTE'), { ssr: false });
 import type { DonneesDossierControle } from '../../components/PdfDossierControle';
 import { DELAI_DEMANDE_AMENAGEMENT_MOIS, libelleCourtReconnaissance } from '../../lib/handicap';
 import { ccpsDuTP, dateLimiteRepresentation, joursAvantLimite } from '../../lib/referentielsTP';
@@ -1500,6 +1501,15 @@ export default function Examens() {
                       <a href="https://ceres.emploi.gouv.fr/ceres/#" target="_blank" rel="noopener noreferrer" style={{ ...btnSecondary, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px', width: 'fit-content' }}>
                         🔗 Commander sur CERES
                       </a>
+
+                      {/* 🗑️ PV de destruction des DTE — fin de session, responsable + jury */}
+                      <BoutonDestructionDTE
+                        session={sessionSel as any}
+                        numeroTP={cfg?.numero}
+                        responsable={(() => { const r = responsablesDb.find(x => x.id === sessionSel.responsableTitulaireId); return r ? `${r.prenom} ${r.nom}` : (sessionSel.responsableNom ? `${sessionSel.responsablePrenom} ${sessionSel.responsableNom}` : ''); })()}
+                        surveillant={(() => { const r = responsablesDb.find(x => x.id === (sessionSel as any).surveillantId); return r ? `${r.prenom} ${r.nom}` : ''; })()}
+                        style={{ ...btnSecondary, fontSize: '11px', padding: '6px 12px' }}
+                      />
                     </div>
                   )}
 
