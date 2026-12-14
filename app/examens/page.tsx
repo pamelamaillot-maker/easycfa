@@ -23,6 +23,7 @@ const BoutonAmenagementEpreuves = dynamic(() => import('../../components/BoutonA
 const BoutonDossierControle = dynamic(() => import('../../components/PdfDossierControle'), { ssr: false });
 const BoutonDeclarationNonLien = dynamic(() => import('../../components/BoutonDeclarationNonLien'), { ssr: false });
 const BoutonAffichageResultats = dynamic(() => import('../../components/BoutonAffichageResultats'), { ssr: false });
+const RegistreSessions = dynamic(() => import('../../components/RegistreSessions'), { ssr: false });
 import type { DonneesDossierControle } from '../../components/PdfDossierControle';
 import { DELAI_DEMANDE_AMENAGEMENT_MOIS, libelleCourtReconnaissance } from '../../lib/handicap';
 import { ccpsDuTP, dateLimiteRepresentation, joursAvantLimite } from '../../lib/referentielsTP';
@@ -70,6 +71,7 @@ import { chargerInterventions } from '../../data/interventionsSupabase';
 import { controlerConflits, LIBELLE_ROLE_COURT } from '../../lib/conflitsResponsables';
 import { controlerJury } from '../../lib/controleJury';
 import { calculerChecklist, tauxChecklist, LIBELLE_PHASE, type Phase } from '../../lib/checklistExamen';
+import type { SessionRegistre } from '../../lib/registreExamens';
 import { supabase } from '../../lib/supabaseClient';
 
 const inputStyle: React.CSSProperties = { border: '1.5px solid #e0e0e0', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', width: '100%', boxSizing: 'border-box', backgroundColor: 'white' };
@@ -353,6 +355,8 @@ export default function Examens() {
   // Journal de la session ouverte + utilisateur connecté (dossier de contrôle)
   const [journalSession, setJournalSession] = useState<any[]>([]);
   const [emailUtilisateur, setEmailUtilisateur] = useState('');
+  // 📒 Registre annuel des sessions d'examen
+  const [registreOuvert, setRegistreOuvert] = useState(false);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setEmailUtilisateur(data.session?.user?.email ?? ''));
   }, []);
@@ -723,9 +727,28 @@ export default function Examens() {
           <a href="https://ceres.emploi.gouv.fr/ceres/#" target="_blank" rel="noopener noreferrer" style={{ ...btnSecondary, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px' }}>
             🔗 Ouvrir CERES
           </a>
+          <button onClick={() => setRegistreOuvert(true)} style={btnSecondary}>📒 Registre annuel</button>
           <button onClick={() => setModale(true)} style={btnPrimary}>+ Nouvelle session</button>
         </div>
       </div>
+
+      {registreOuvert && (
+        <RegistreSessions
+          sessions={sessions as unknown as SessionRegistre[]}
+          formations={FORMATIONS_EXAMEN}
+          responsables={responsablesDb}
+          emailUtilisateur={emailUtilisateur}
+          onFermer={() => setRegistreOuvert(false)}
+          onOuvrirSession={id => {
+            const s = sessions.find(x => x.id === id);
+            if (!s) return;
+            if ((s as any).archive) setAfficherArchives(true);
+            setSessionSel(s);
+            setOngletFiche('infos');
+            setRegistreOuvert(false);
+          }}
+        />
+      )}
 
       {/* 📋 Agréments qui expirent dans moins de 6 mois */}
       {(() => {
