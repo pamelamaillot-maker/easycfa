@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { cleJure, type Jure as JureDb } from '../data/juresSupabase';
-import { juresEligibles, isoVersFR, LIBELLES_STATUT, type DemandeDispo } from '../lib/dispoJures';
+import { juresEligibles, isoVersFR, LIBELLES_STATUT, INTITULES_TP, type DemandeDispo } from '../lib/dispoJures';
 
 function dateHeureFR(iso: string): string {
   const d = new Date(iso);
@@ -255,7 +255,7 @@ export default function DemandeDispoJures({
           <div style={{ backgroundColor: 'white', borderRadius: '12px', padding: '24px', width: '620px', maxHeight: '88vh', overflowY: 'auto', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
             <h2 style={{ fontSize: '16px', fontWeight: 700, color: C.primary, margin: '0 0 4px' }}>📨 Demander les disponibilités</h2>
             <div style={{ fontSize: '12px', color: '#666', marginBottom: '14px' }}>
-              TP {formationLibelle} — {session.dateDebut} — {session.typeSession === 'ccp' ? 'session CCP : seuls les jurés habilités sur le TP sont proposés' : 'session titre'}
+              TP {INTITULES_TP[session.formation] ?? formationLibelle} — {session.dateDebut} — {session.typeSession === 'ccp' ? 'session CCP : seuls les jurés habilités sur le TP sont proposés' : 'session titre'}
             </div>
 
             <div style={{ marginBottom: '10px' }}>

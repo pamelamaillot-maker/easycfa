@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Resend } from 'resend';
 import { createClient } from '@supabase/supabase-js';
 import { libelleCcp } from '../../../../lib/referentielsTP';
-import { formuleAppel, type ContexteDispo } from '../../../../lib/dispoJures';
+import { formuleAppel, INTITULES_TP, type ContexteDispo } from '../../../../lib/dispoJures';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
       const typeSession = (ex.typeSession ?? 'titre') as ContexteDispo['typeSession'];
       const contexte: ContexteDispo = {
         formation: ex.formation,
-        formationLibelle: String(corps.formationLibelle || ex.formation),
+        formationLibelle: INTITULES_TP[ex.formation] ?? String(corps.formationLibelle || ex.formation),
         typeSession,
         ccp: (Array.isArray(ex.ccpVises) ? ex.ccpVises : []).map((code: string) => ({ code, intitule: libelleCcp(ex.formation, code) })),
         dateDebut: ex.dateDebut ?? '',
@@ -183,7 +183,8 @@ export async function POST(request: NextRequest) {
       const envoyes: string[] = [];
       const erreurs: string[] = [];
       for (const d of dems ?? []) {
-        const m = construireMail(formuleAppel(d.civilite, d.nom), d.contexte as ContexteDispo, d.dateLimite, `${origine}/dispo-jure/${d.jeton}`, true);
+        const ctx = d.contexte as ContexteDispo;
+        const m = construireMail(formuleAppel(d.civilite, d.nom), { ...ctx, formationLibelle: INTITULES_TP[ctx.formation] ?? ctx.formationLibelle }, d.dateLimite, `${origine}/dispo-jure/${d.jeton}`, true);
         const { error } = await resend.emails.send({
           from: EXPEDITEUR, to: [d.email], bcc: [REPONDRE_A], replyTo: REPONDRE_A, subject: m.sujet, html: m.html, text: m.texte,
         });

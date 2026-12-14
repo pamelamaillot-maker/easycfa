@@ -10,6 +10,18 @@
 import { isoDepuisFR } from './dates';
 import type { Jure } from '../data/juresSupabase';
 
+/** Intitulés complets des titres, utilisés dans les mails aux jurés (précédés de « TP »). */
+export const INTITULES_TP: Record<string, string> = {
+  SC: 'Secrétaire Comptable',
+  GCF: 'Gestionnaire Comptable et Fiscal',
+  ARH: 'Assistant(e) en Ressources Humaines',
+  AD: 'Assistant(e) de Direction',
+  CATL: "Chargé(e) d'Accueil Touristique et de Loisirs",
+  EC: 'Employé(e) Commercial(e)',
+  CV: 'Conseiller(ère) de Vente',
+  FPA: "Formateur(trice) Professionnel(le) d'Adultes",
+};
+
 export interface EnvoiDispo {
   date: string;                     // ISO
   type: 'initial' | 'relance';
