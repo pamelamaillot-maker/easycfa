@@ -25,6 +25,7 @@ const BoutonDeclarationNonLien = dynamic(() => import('../../components/BoutonDe
 const BoutonAffichageResultats = dynamic(() => import('../../components/BoutonAffichageResultats'), { ssr: false });
 const RegistreSessions = dynamic(() => import('../../components/RegistreSessions'), { ssr: false });
 const BoutonDestructionDTE = dynamic(() => import('../../components/BoutonDestructionDTE'), { ssr: false });
+const SuiteParcoursCandidat = dynamic(() => import('../../components/SuiteParcoursCandidat'), { ssr: false });
 import type { DonneesDossierControle } from '../../components/PdfDossierControle';
 import { DELAI_DEMANDE_AMENAGEMENT_MOIS, libelleCourtReconnaissance } from '../../lib/handicap';
 import { ccpsDuTP, dateLimiteRepresentation, joursAvantLimite } from '../../lib/referentielsTP';
@@ -73,6 +74,7 @@ import { controlerConflits, LIBELLE_ROLE_COURT } from '../../lib/conflitsRespons
 import { controlerJury } from '../../lib/controleJury';
 import { calculerChecklist, tauxChecklist, LIBELLE_PHASE, type Phase } from '../../lib/checklistExamen';
 import type { SessionRegistre } from '../../lib/registreExamens';
+import { estConcerne, alertesSuiteParcours } from '../../lib/suiteParcours';
 import { supabase } from '../../lib/supabaseClient';
 
 const inputStyle: React.CSSProperties = { border: '1.5px solid #e0e0e0', borderRadius: '8px', padding: '7px 10px', fontSize: '12px', width: '100%', boxSizing: 'border-box', backgroundColor: 'white' };
@@ -662,9 +664,12 @@ export default function Examens() {
   }
 
   function actionsUrgentes(s: SessionExamen): string[] {
-    if (s.archive || s.statut === 'Clôturée') return [];
+    if (s.archive) return [];
+    // Suites de parcours (DEETS) : candidats sans titre, document signé attendu dans le mois
+    const suites = alertesSuiteParcours(s as any);
+    if (s.statut === 'Clôturée') return suites;
     const pv = alertePv(s);
-    if (s.statut === 'Terminée') return pv ? [pv] : [];
+    if (s.statut === 'Terminée') return [...(pv ? [pv] : []), ...suites];
     const j = diffJours(s.dateDebut);
     const a: string[] = [];
     if (pv) a.push(pv);
@@ -2004,6 +2009,27 @@ export default function Examens() {
                                       )}
                                     </div>
                                   </div>
+
+                                  {/* 🧭 Suite de parcours — candidat n'ayant pas obtenu le titre (DEETS) */}
+                                  {estConcerne(sessionSel as any, c as any) && (
+                                    <SuiteParcoursCandidat
+                                      session={sessionSel as any}
+                                      candidat={c as any}
+                                      numeroTP={cfg?.numero}
+                                      acquisAnterieurs={(c as any).apprenantId
+                                        ? Object.entries(livretApprenant(sessions, (c as any).apprenantId, sessionSel.formation)).filter(([, v]) => v.etat === 'obtenu').map(([k]) => k)
+                                        : []}
+                                      sessionsFutures={sessions
+                                        .filter(x => x.formation === sessionSel.formation && x.id !== sessionSel.id && !(x as any).archive && dateTri(x.dateDebut) > (() => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); })())
+                                        .sort((a, b) => dateTri(a.dateDebut) - dateTri(b.dateDebut))
+                                        .map(x => ({ id: x.id, libelle: `${(x as any).typeSession === 'ccp' ? 'Session CCP' + (((x as any).ccpVises ?? []).length ? ' ' + (x as any).ccpVises.join(', ') : '') : 'Session titre'} du ${x.dateDebut}${x.dateFin && x.dateFin !== x.dateDebut ? ' au ' + x.dateFin : ''}${x.numeroCERES ? ' (CERES ' + x.numeroCERES + ')' : ''}` }))}
+                                      responsableDefaut={(() => { const r = responsablesDb.find(x => x.id === (sessionSel as any).responsableTitulaireId); return r ? `${r.prenom} ${r.nom}` : ''; })()}
+                                      onChange={suite => {
+                                        const candidats = sessionSel.candidats.map((cc, i) => i === ci ? { ...cc, suiteParcours: suite } : cc);
+                                        maj('candidats', candidats);
+                                      }}
+                                    />
+                                  )}
 
                                   {(c as any).dateLimiteRepresentation && (() => {
                                     const jrs = joursAvantLimite((c as any).dateLimiteRepresentation);
