@@ -19,37 +19,37 @@
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 
 const S = StyleSheet.create({
-  page: { paddingTop: 35, paddingBottom: 50, paddingHorizontal: 45, fontFamily: 'Helvetica', fontSize: 9, color: '#1a1a1a' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, paddingBottom: 10, borderBottomWidth: 2, borderBottomColor: '#EAF4F3' },
+  page: { paddingTop: 26, paddingBottom: 38, paddingHorizontal: 45, fontFamily: 'Helvetica', fontSize: 9, color: '#1a1a1a' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, paddingBottom: 6, borderBottomWidth: 2, borderBottomColor: '#EAF4F3' },
   logo: { width: 60, height: 44, objectFit: 'contain' },
   headerRight: { textAlign: 'right', fontSize: 7.5, color: '#555', lineHeight: 1.5 },
   headerTitle: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', color: '#006B68', marginBottom: 2 },
   // Bloc destinataire : aligné à droite, position d'une enveloppe à fenêtre.
-  destinataire: { alignSelf: 'flex-end', width: 230, marginBottom: 10 },
+  destinataire: { alignSelf: 'flex-end', width: 230, marginBottom: 2 },
   destNom: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', marginBottom: 2 },
   destLigne: { fontSize: 9, color: '#333', lineHeight: 1.4 },
-  titleBlock: { alignItems: 'center', marginVertical: 14 },
+  titleBlock: { alignItems: 'center', marginVertical: 6 },
   title: { fontSize: 14, fontFamily: 'Helvetica-Bold', color: '#006B68', textTransform: 'uppercase', letterSpacing: 1 },
   subtitle: { fontSize: 9, color: '#C8A23A', marginTop: 3 },
   alertBox: { backgroundColor: '#fef6e4', padding: '8 12', borderRadius: 3, marginBottom: 12, borderLeftWidth: 3, borderLeftColor: '#C8A23A' },
   alertText: { fontSize: 8.5, color: '#7a5c00', fontFamily: 'Helvetica-Bold' },
-  sectionBg: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', color: '#006B68', marginTop: 10, marginBottom: 6, backgroundColor: '#EAF4F3', padding: '3 8', borderRadius: 2 },
-  box: { backgroundColor: '#f9f9f9', padding: 8, borderRadius: 3, marginBottom: 8 },
-  row: { flexDirection: 'row', marginBottom: 3 },
+  sectionBg: { fontSize: 9.5, fontFamily: 'Helvetica-Bold', color: '#006B68', marginTop: 6, marginBottom: 3, backgroundColor: '#EAF4F3', padding: '2 8', borderRadius: 2 },
+  box: { backgroundColor: '#f9f9f9', padding: '5 8', borderRadius: 3, marginBottom: 2 },
+  row: { flexDirection: 'row', marginBottom: 2 },
   lbl: { fontSize: 8.5, color: '#555', width: 140 },
   val: { fontSize: 8.5, fontFamily: 'Helvetica-Bold', flex: 1 },
-  note: { fontSize: 8, color: '#555', fontStyle: 'italic', marginTop: 4 },
-  tableHeader: { flexDirection: 'row', backgroundColor: '#006B68', padding: '4 6' },
+  note: { fontSize: 8, color: '#555', fontStyle: 'italic', marginTop: 2 },
+  tableHeader: { flexDirection: 'row', backgroundColor: '#006B68', padding: '3 6' },
   tableHeaderCell: { fontSize: 8, color: 'white', fontFamily: 'Helvetica-Bold' },
-  tableRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#e0e0e0', padding: '5 6' },
-  tableRowAlt: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#e0e0e0', backgroundColor: '#f5f5f5', padding: '5 6' },
-  bullet: { fontSize: 8.5, marginBottom: 4, marginLeft: 8 },
-  sigBlock: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 20 },
+  tableRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#e0e0e0', padding: '3 6' },
+  tableRowAlt: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#e0e0e0', backgroundColor: '#f5f5f5', padding: '3 6' },
+  bullet: { fontSize: 8.5, marginBottom: 2, marginLeft: 8 },
+  sigBlock: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 },
   sigZone: { width: '45%' },
   sigLbl: { fontSize: 8, color: '#555', marginBottom: 2 },
-  sigLine: { marginTop: 35, borderBottomWidth: 1, borderBottomColor: '#999' },
+  sigLine: { marginTop: 30, borderBottomWidth: 1, borderBottomColor: '#999' },
   footer: { position: 'absolute', bottom: 16, left: 45, right: 45, borderTopWidth: 1, borderTopColor: '#ddd', paddingTop: 4, fontSize: 6.5, color: '#888', textAlign: 'center' },
-  mention: { marginTop: 8, fontSize: 6.5, color: '#aaa', textAlign: 'center', fontStyle: 'italic' },
+  mention: { marginTop: 4, fontSize: 6.5, color: '#aaa', textAlign: 'center', fontStyle: 'italic' },
 });
 
 type Epreuve = { libelle: string; duree: string };
@@ -189,7 +189,7 @@ export default function PdfConvocation({ candidat, formation, formationId, typeC
         ))}
 
         {/* Note importante */}
-        <View style={{ marginTop: 10, padding: '8 10', backgroundColor: '#fde8e8', borderRadius: 3 }}>
+        <View style={{ marginTop: 6, padding: '5 10', backgroundColor: '#fde8e8', borderRadius: 3 }}>
           <Text style={{ fontSize: 8, fontFamily: 'Helvetica-Bold', color: '#c53030', marginBottom: 3 }}>Important</Text>
           <Text style={{ fontSize: 8, color: '#c53030' }}>Tout candidat se présentant sans pièce d'identité valide ou sans dossier professionnel complet pourra être refusé à l'examen. En cas d'empêchement, contacter immédiatement pedagogie@pamoi.re.</Text>
         </View>
@@ -208,7 +208,7 @@ export default function PdfConvocation({ candidat, formation, formationId, typeC
           </View>
         </View>
 
-        <Text style={{ fontSize: 7.5, color: '#888', marginTop: 8, fontStyle: 'italic' }}>
+        <Text style={{ fontSize: 7.5, color: '#888', marginTop: 6, fontStyle: 'italic' }}>
           Document généré le {dateGeneration} — Convocation à conserver et à présenter le jour de l'examen
         </Text>
 

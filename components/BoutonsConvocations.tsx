@@ -23,7 +23,7 @@ import { referentielParSigle, ccpsDuTP } from '../lib/referentielsTP';
 const DOCUMENTS_CANDIDAT = [
   "Pièce d'identité valide (CNI, passeport ou titre de séjour en cours de validité)",
   'Dossier professionnel (DP) complet et signé',
-  'Livret ECF (Évaluation en Cours de Formation) complété',
+  'Livret ECF (Évaluation en Cours de Formation) complété et signé',
   'Tenue professionnelle adaptée au métier visé',
 ];
 
