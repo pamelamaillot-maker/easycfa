@@ -30,6 +30,7 @@ export type PropsAffichageResultats = {
   lieu?: string;
   dateReceptionPV: string;      // JJ/MM/AAAA
   dateFinAffichage: string;     // JJ/MM/AAAA
+  dateDebutAffichage?: string;  // JJ/MM/AAAA — jour où la liste est réellement affichée (défaut : réception du PV)
   responsable?: string;         // Prénom NOM du responsable de session
   lignes: LigneAffichage[];
   logoSrc?: string;
@@ -135,7 +136,7 @@ export default function PdfAffichageResultats(p: PropsAffichageResultats) {
         ))}
 
         <View style={S.periode} wrap={false}>
-          <Text style={S.periodeTxt}>Affiché du {p.dateReceptionPV} au {p.dateFinAffichage} inclus</Text>
+          <Text style={S.periodeTxt}>Affiché du {p.dateDebutAffichage || p.dateReceptionPV} au {p.dateFinAffichage} inclus</Text>
         </View>
 
         <Text style={S.note}>
@@ -151,7 +152,7 @@ export default function PdfAffichageResultats(p: PropsAffichageResultats) {
           <View style={S.sigBloc}>
             <Text style={S.sigTitre}>Le responsable de session</Text>
             <Text style={S.sigTxt}>{p.responsable || 'Nom : ______________________________'}</Text>
-            <Text style={S.sigTxt}>Date d&apos;affichage : {p.dateReceptionPV}</Text>
+            <Text style={S.sigTxt}>Date d&apos;affichage : {p.dateDebutAffichage || p.dateReceptionPV}</Text>
             <Text style={S.sigTxt}>Signature et cachet :</Text>
             <View style={S.sigCadre} />
           </View>

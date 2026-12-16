@@ -76,7 +76,13 @@ export function lignesReussite(session: Props['session']): LigneAffichage[] {
 export default function BoutonAffichageResultats({ session, numeroTP, responsable, style }: Props) {
   const [enCours, setEnCours] = useState(false);
   const dateRecep = versFR(session.pvReceptionDeets);
-  const dateFin = plusUnMois(dateRecep);
+  // L'affichage ne peut pas commencer avant le jour où le document est généré :
+  // si le PV a été reçu plus tôt, la période d'un mois part d'aujourd'hui (pas d'antidatage).
+  const auj = new Date();
+  const aujFR = `${String(auj.getDate()).padStart(2, '0')}/${String(auj.getMonth() + 1).padStart(2, '0')}/${auj.getFullYear()}`;
+  const versNum = (fr: string) => { const m = fr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? Number(m[3] + m[2] + m[1]) : 0; };
+  const dateDebutAff = dateRecep && versNum(aujFR) > versNum(dateRecep) ? aujFR : dateRecep;
+  const dateFin = plusUnMois(dateDebutAff);
   const lignes = lignesReussite(session);
   const sansResultat = (session.candidats ?? []).filter(c => !Object.values(c.resultatsCcp ?? {}).some(Boolean)).length;
 
@@ -99,6 +105,7 @@ export default function BoutonAffichageResultats({ session, numeroTP, responsabl
           lieu={session.lieu}
           dateReceptionPV={dateRecep}
           dateFinAffichage={dateFin}
+          dateDebutAffichage={dateDebutAff}
           responsable={responsable}
           lignes={lignes}
           logoSrc="/logo-pamoi.png"
