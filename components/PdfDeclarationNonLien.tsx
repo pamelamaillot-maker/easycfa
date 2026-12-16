@@ -131,14 +131,14 @@ export default function PdfDeclarationNonLien(p: PropsDeclarationNonLien) {
         {/* Signatures */}
         <View style={S.sigZone} wrap={false}>
           <View style={S.sigBloc}>
-            <Text style={S.sigTitre}>① Avant la convocation</Text>
+            <Text style={S.sigTitre}>1. Avant la convocation</Text>
             <Text style={S.sigTxt}>Déclaration établie au vu de la liste des candidats transmise par le centre.</Text>
             <Text style={S.sigLigne}>Fait à ____________________, le ___/___/______</Text>
             <Text style={S.sigLigne}>Signature :</Text>
             <View style={S.sigCadre} />
           </View>
           <View style={S.sigBloc}>
-            <Text style={S.sigTitre}>② Le jour des épreuves</Text>
+            <Text style={S.sigTitre}>2. Le jour des épreuves</Text>
             <Text style={S.sigTxt}>Je confirme ma déclaration après avoir vu les candidats présents à la session.</Text>
             <Text style={S.sigLigne}>À Saint-Leu, le ___/___/______ à ____h____</Text>
             <Text style={S.sigLigne}>Signature :</Text>
