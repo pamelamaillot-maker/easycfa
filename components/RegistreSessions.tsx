@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { pdf } from '@react-pdf/renderer';
 import PdfRegistreSessions from './PdfRegistreSessions';
+import PdfRegistreArchivage from './PdfRegistreArchivage';
 import { construireRegistre, totaux, anneesDisponibles, type SessionRegistre } from '../lib/registreExamens';
 import { INTITULES_TP } from '../lib/dispoJures';
 
@@ -33,6 +34,7 @@ export default function RegistreSessions({
   const anneeCourante = String(new Date().getFullYear());
   const [annee, setAnnee] = useState(annees.includes(anneeCourante) ? anneeCourante : annees[0] ?? anneeCourante);
   const [enCours, setEnCours] = useState(false);
+  const [enCoursArch, setEnCoursArch] = useState(false);
 
   const lignes = useMemo(() => construireRegistre(sessions, annee, formations, INTITULES_TP, responsables), [sessions, annee, formations, responsables]);
   const t = useMemo(() => totaux(lignes), [lignes]);
@@ -60,6 +62,31 @@ export default function RegistreSessions({
     }
   }
 
+  // Registre d'archivage : toutes les années, de la plus ancienne à la plus récente.
+  async function exporterArchivage() {
+    setEnCoursArch(true);
+    try {
+      const toutes = [...annees].sort().flatMap(a => construireRegistre(sessions, a, formations, INTITULES_TP, responsables));
+      const blob = await pdf(
+        <PdfRegistreArchivage lignes={toutes} genereLe={new Date().toLocaleDateString('fr-FR')}
+          genereParEmail={emailUtilisateur} logoSrc="/logo-pamoi.png" />
+      ).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Registre_archivage_sessions_examen.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) {
+      console.error('[Registre archivage] Erreur PDF', e);
+      alert("Erreur lors de la génération du registre d'archivage.");
+    } finally {
+      setEnCoursArch(false);
+    }
+  }
+
   return (
     <div onClick={onFermer} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
       <div onClick={e => e.stopPropagation()} style={{ backgroundColor: 'white', borderRadius: '12px', padding: '20px', width: 'min(1300px, 96vw)', maxHeight: '92vh', display: 'flex', flexDirection: 'column', boxShadow: '0 8px 32px rgba(0,0,0,0.2)' }}>
@@ -73,6 +100,7 @@ export default function RegistreSessions({
               {(annees.length ? annees : [anneeCourante]).map(a => <option key={a} value={a}>{a}</option>)}
             </select>
             <button onClick={exporter} disabled={enCours} style={{ ...btn, opacity: enCours ? 0.6 : 1 }}>{enCours ? '⏳ Génération…' : '🖨️ Exporter en PDF'}</button>
+            <button onClick={exporterArchivage} disabled={enCoursArch} style={{ ...btnLight, opacity: enCoursArch ? 0.6 : 1 }}>{enCoursArch ? '⏳ Génération…' : "🗄️ Registre d'archivage"}</button>
             <button onClick={onFermer} style={btnLight}>Fermer</button>
           </div>
         </div>

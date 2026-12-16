@@ -148,7 +148,7 @@ export default function PdfDeclarationNonLien(p: PropsDeclarationNonLien) {
 
         <Text style={S.footer} fixed>
           Document à conserver dans le dossier de session — Généré avec EasyCFA — PAM GROUPE{'\n'}
-          PAM OI Formation – 1 Chemin Dubuisson – 97436 Saint-Leu – NDA : 04973425197 – SIRET : 881 279 392 00016
+          PAM OI Formation – 1 Chemin Dubuisson – 97436 Saint-Leu – NDA : 04973425197 – SIRET : 881 279 392 00024
         </Text>
       </Page>
     </Document>

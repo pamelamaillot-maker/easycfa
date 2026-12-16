@@ -127,7 +127,7 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
             </View>
             <View style={[S.td, { width: W.dates }]}>
               <Text>{l.dateDebut}</Text>
-              {l.dateFin && l.dateFin !== l.dateDebut ? <Text>→ {l.dateFin}</Text> : null}
+              {l.dateFin && l.dateFin !== l.dateDebut ? <Text>au {l.dateFin}</Text> : null}
             </View>
             <View style={[S.td, { width: W.statut }]}>
               {l.annulee ? <Text style={[S.rouge, S.b]}>{l.libelleAnnulation.split(' — ')[0]}</Text> : <Text>{l.statut}</Text>}
@@ -157,7 +157,7 @@ export default function PdfRegistreSessions({ annee, lignes, totaux: t, genereLe
             <View style={[S.td, { width: W.pv, borderRightWidth: 0 }]}>
               <Text>Envoi : {l.envoiPV || '—'}</Text>
               <Text>PV validé reçu : {l.receptionPV || '—'}</Text>
-              {l.receptionPV ? <Text>Affichage : {l.affichageDu} → {l.affichageAu}</Text> : null}
+              {l.receptionPV ? <Text>Affichage : du {l.affichageDu} au {l.affichageAu}</Text> : null}
               {l.detruitLe ? <Text style={S.gris}>Dossier détruit le {l.detruitLe}</Text>
                 : l.destructionPrevue ? <Text style={S.gris}>Destruction prévue : {l.destructionPrevue}</Text> : null}
             </View>

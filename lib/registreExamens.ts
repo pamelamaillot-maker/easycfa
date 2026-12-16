@@ -202,7 +202,9 @@ export function construireRegistre(
         archive: !!s.archive,
         annulee: estAnnulee(s),
         libelleAnnulation: estAnnulee(s) ? libelleAnnulation(s) + (s.dateAnnulation ? ` (${s.dateAnnulation})` : '') : '',
-        responsable: nom(s.responsableTitulaireId) || (s.responsableNom ? `${s.responsablePrenom ?? ''} ${s.responsableNom}`.trim() : ''),
+        // Seule la désignation officielle compte : l'ancienne saisie libre (responsableNom)
+        // n'est plus reprise, elle faisait apparaître des responsables non désignés.
+        responsable: nom(s.responsableTitulaireId),
         suppleant: nom(s.responsableSuppleantId),
         surveillant: nom(s.surveillantId),
         saisisCeres: !!s.responsablesSaisisCeres,

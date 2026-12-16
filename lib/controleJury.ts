@@ -107,10 +107,11 @@ export function controlerJury(session: any, repertoire: (Jure & { habilitations?
     if (!j.repertoire) points.push({ niveau: 'orange', texte: `${j.nomComplet} est absent(e) du répertoire des jurés : habilitations inconnues.` });
   }
 
-  // 3. Déclaration de non-lien
+  // 3. Déclaration de non-lien — BLOQUANT (exigence DEETS, déc. 2026) :
+  //    signée ET jointe pour chaque juré confirmé avant le passage « En cours ».
   for (const j of confirmes) {
-    if (!j.nonLienSigne) points.push({ niveau: 'orange', texte: `Déclaration de non-lien de ${j.prenom ?? ''} ${j.nom ?? ''} non signée.` });
-    else if (!j.nonLienUrl) points.push({ niveau: 'orange', texte: `Déclaration de non-lien de ${j.prenom ?? ''} ${j.nom ?? ''} : pièce jointe manquante.` });
+    if (!j.nonLienSigne) points.push({ niveau: 'rouge', texte: `Déclaration de non-lien de ${j.prenom ?? ''} ${j.nom ?? ''} non signée.` });
+    else if (!j.nonLienUrl) points.push({ niveau: 'rouge', texte: `Déclaration de non-lien de ${j.prenom ?? ''} ${j.nom ?? ''} : pièce jointe manquante.` });
   }
 
   // 4. Lien avec l'entreprise d'un candidat

@@ -85,7 +85,7 @@ export default function PdfConvocationJury({ donnees: d }: { donnees: DonneesCon
           <View>
             <Text style={S.headerTitle}>PAM OI Formation</Text>
             <Text style={S.headerRight}>1 Chemin Dubuisson – 97436 Saint-Leu</Text>
-            <Text style={S.headerRight}>SIRET : 881 279 392 00016 – UAI : 9741871R</Text>
+            <Text style={S.headerRight}>SIRET : 881 279 392 00024 – UAI : 9741871R</Text>
             <Text style={S.headerRight}>pedagogie@pamoi.re – 0693 55 64 97</Text>
           </View>
         </View>
@@ -230,7 +230,7 @@ export default function PdfConvocationJury({ donnees: d }: { donnees: DonneesCon
         </Text>
 
         <Text style={S.mention}>Document généré avec EasyCFA — solution éditée par PAM GROUPE</Text>
-        <Text style={S.footer}>PAM OI Formation – 1 Chemin Dubuisson – 97436 Saint-Leu – SIRET : 881 279 392 00016 – NAF : 8559A</Text>
+        <Text style={S.footer}>PAM OI Formation – 1 Chemin Dubuisson – 97436 Saint-Leu – SIRET : 881 279 392 00024 – NAF : 8559A</Text>
       </Page>
     </Document>
   );
